@@ -3,9 +3,13 @@ import { Terminal } from "lucide-react";
 
 type ChallengeOutputProps = {
   height: number;
+  output: string;
 };
 
-export default function ChallengeOutput({ height }: ChallengeOutputProps) {
+export default function ChallengeOutput({
+  height,
+  output,
+}: ChallengeOutputProps) {
   const titleId = useId();
   return (
     <section
@@ -34,7 +38,12 @@ export default function ChallengeOutput({ height }: ChallengeOutputProps) {
           <span aria-hidden="true" className="mr-2 text-accent">
             &gt;
           </span>
-          Execution output will appear here.
+          <pre
+            aria-live="polite" // Lets screen readers announce updates.
+            className="whitespace-pre-wrap break-words text-muted-foreground" // Preserves line breaks and wraps long output.
+          >
+            {output || "Execution output will appear here."}
+          </pre>
         </p>
       </div>
     </section>
