@@ -68,6 +68,13 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
 
   async function handleRun() {
     if (isRunning || !code.trim()) return;
+    const testCases = challenge.visibleTestCases;
+
+    if (testCases.length === 0) {
+      setRunOutput("This challenge has no visible test cases.");
+      return;
+    }
+    
     setIsRunning(true);
     setRunOutput("Running code...");
 
@@ -75,6 +82,7 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
       const languageResponse = await fetch("/api/language", {
         credentials: "include",
       });
+
       if (!languageResponse.ok)
         throw new Error(
           `Could not load the language list (${languageResponse.status}).`,
@@ -83,8 +91,12 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
       const languages: { id: number; name: string }[] =
         await languageResponse.json();
       const selectedLanguage = languages.find(({ name }) => name === language);
-      if (!selectedLanguage)
-        throw new Error(`Language "${language}" is not supported.`);
+
+      if (!selectedLanguage) {
+        throw new Error(
+          `${editorLanguages[language].label} is unavailable on the server.`,
+        );
+      }
 
       const response = await fetch("/api/run", {
         method: "POST",
@@ -92,6 +104,7 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ languageId: selectedLanguage.id, code }),
       });
+
       if (!response.ok)
         throw new Error(`Run request failed (${response.status}).`);
 
