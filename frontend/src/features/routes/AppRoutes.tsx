@@ -14,6 +14,7 @@ import NotFoundPage from "@/pages/NotFoundPage";
 import ChallengesPage from "@/features/challenges/pages/ChallengesPage";
 import ChallengePage from "@/features/challenges/pages/ChallengePage";
 import SettingsPage from "../settings/pages/SettingsPage";
+import ChooseUsernamePage from "../auth/pages/ChooseUsernamePage";
 
 import { ProtectedRoute } from "./guards/ProtectedRoute";
 import { GuestRoute } from "./guards/GuestRoute";
@@ -57,6 +58,7 @@ export function AppRoutes() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
+        <Route path="/choose-username" element={<ChooseUsernamePage />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/challenges" element={<ChallengesPage />} />

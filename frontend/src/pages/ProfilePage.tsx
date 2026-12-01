@@ -13,6 +13,7 @@ import type { LucideIcon } from "lucide-react";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Bar } from "@/components/ui/Bar";
 import { authClient } from "@/features/auth/lib/authClient";
+import { useEffect, useState } from "react";
 
 /* ---------- Types ---------- */
 
@@ -33,6 +34,7 @@ type Player = {
   totalXp: number;
   currentStreak: number;
   wins: number;
+  elo: number | null;
 };
 
 type Difficulty = "Easy" | "Medium" | "Hard" | "Very Hard";
@@ -45,7 +47,21 @@ type Match = {
   date: string;
   difficulty: Difficulty;
   result: MatchResult;
-  xpGained: number;
+  xpGained: number | null;
+};
+
+type ProfileAnalytics = Pick<
+  Player,
+  | "level"
+  | "xp"
+  | "xpToNextLevel"
+  | "totalXp"
+  | "currentStreak"
+  | "wins"
+  | "challengesSolved"
+  | "rank"
+> & {
+  matchHistory: Match[];
 };
 
 type StatItem = {
@@ -411,7 +427,9 @@ function MatchRow({ match }: { match: Match }) {
           {match.result}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          +{numberFormat.format(match.xpGained)} XP
+          {match.xpGained !== null && (
+            <span>+{numberFormat.format(match.xpGained)} XP</span>
+          )}
         </p>
       </div>
     </Card>
@@ -450,35 +468,111 @@ function MatchHistoryCard({ matches }: { matches: Match[] }) {
 
 export default function ProfilePage() {
   const { data: session } = authClient.useSession();
+  type UserProfile = { userId: string; bio: string | null; elo: number };
+
+  const userId = session?.user.id;
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [failedUserId, setFailedUserId] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    const controller = new AbortController();
+
+    async function loadProfile() {
+      try {
+        const response = await fetch("/api/users/me/profile", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!response.ok)
+          throw new Error(`Profile request failed (${response.status})`);
+
+        const data: UserProfile = await response.json();
+        if (!controller.signal.aborted) setProfile(data);
+      } catch {
+        if (!controller.signal.aborted) setFailedUserId(userId);
+      }
+    }
+
+    void loadProfile();
+    return () => controller.abort();
+  }, [userId, attempt]);
+
+  const currentProfile = profile?.userId === userId ? profile : null;
+
+  const [analytics, setAnalytics] = useState<{
+    userId: string;
+    data: ProfileAnalytics;
+  } | null>(null);
+  const [analyticsFailedFor, setAnalyticsFailedFor] = useState<string | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!userId) return;
+
+    const controller = new AbortController();
+
+    async function loadAnalytics(id: string) {
+      try {
+        const response = await fetch("/api/analytics/me", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Analytics request failed (${response.status})`);
+        }
+
+        const data: ProfileAnalytics = await response.json();
+
+        if (!controller.signal.aborted) {
+          setAnalytics({ userId: id, data });
+          setAnalyticsFailedFor(null);
+        }
+      } catch {
+        if (!controller.signal.aborted) setAnalyticsFailedFor(id);
+      }
+    }
+
+    void loadAnalytics(userId);
+    return () => controller.abort();
+  }, [userId]);
+
+  const stats = analytics?.userId === userId ? analytics?.data : undefined;
 
   const player: Player = {
     name: session?.user?.username || "Player",
     email: session?.user?.email || "example@example.com",
-    avatarUrl: session?.user?.image || "https://api.dicebear.com/10.x/identicon/svg?backgroundColor=101216&rowColor=ff2e88,00e5ff,ffe600,7cff00,ff6a00,b400ff&seed=" + (session?.user?.username || "Player"),
-    bio: "Competitive coder. Problem solver. Always ready for the next challenge.",
-    level: 190,
-    xp: 700,
-    xpToNextLevel: 2000,
-    rank: 1,
-    season: 1,
-    isOnline: true,
-    challengesSolved: 18,
-    totalXp: 120000,
-    currentStreak: 5,
-    wins: 18,
+    avatarUrl:
+      session?.user?.image ||
+      "https://api.dicebear.com/10.x/identicon/svg?backgroundColor=101216&rowColor=ff2e88,00e5ff,ffe600,7cff00,ff6a00,b400ff&seed=" +
+        (session?.user?.username || "Player"),
+    level: stats?.level ?? 0,
+    xp: stats?.xp ?? 0,
+    xpToNextLevel: stats?.xpToNextLevel ?? 0,
+    rank: stats?.rank ?? 0,
+    challengesSolved: stats?.challengesSolved ?? 0,
+    totalXp: stats?.totalXp ?? 0,
+    currentStreak: stats?.currentStreak ?? 0,
+    wins: stats?.wins ?? 0,
+    bio: currentProfile ? currentProfile.bio?.trim() || "No bio yet." : "",
+    elo: currentProfile?.elo ?? null,
   };
 
   return (
-      <main className="mx-auto flex w-full max-w-page flex-col gap-stack p-gutter">
-        <PlayerProfileCard player={player} />
-        <hr className="border-border" />
-        <LevelProgressCard
-          level={player.level}
-          value={player.xp}
-          max={player.xpToNextLevel}
-        />
-        <StatsGrid stats={getStats(player)} />
-        <MatchHistoryCard matches={matchHistory} />
-      </main>
+    <main className="mx-auto flex w-full max-w-page flex-col gap-stack p-gutter">
+      <PlayerProfileCard player={player} />
+      <hr className="border-border" />
+      <LevelProgressCard
+        level={player.level}
+        value={player.xp}
+        max={player.xpToNextLevel}
+      />
+      <StatsGrid stats={getStats(player)} />
+      <MatchHistoryCard matches={matchHistory} />
+    </main>
   );
 }
