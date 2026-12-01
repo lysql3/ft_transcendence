@@ -34,17 +34,17 @@ export default function ChallengeOutput({
         aria-label="Output contents"
         className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 font-mono text-xs leading-6"
       >
-        <p className="text-muted-foreground">
+        <div className="flex items-start text-muted-foreground">
           <span aria-hidden="true" className="mr-2 text-accent">
             &gt;
           </span>
           <pre
-            aria-live="polite" // Lets screen readers announce updates.
-            className="whitespace-pre-wrap break-words text-muted-foreground" // Preserves line breaks and wraps long output.
+            aria-live="polite"
+            className="min-w-0 whitespace-pre-wrap break-words"
           >
             {output || "Execution output will appear here."}
           </pre>
-        </p>
+        </div>
       </div>
     </section>
   );
