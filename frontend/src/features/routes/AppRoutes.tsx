@@ -9,7 +9,7 @@ import PasswordResetSuccessPage from "@/features/auth/pages/PasswordResetSuccess
 
 import LandingPage from "@/pages/LandingPage";
 import Dashboard from "@/pages/Dashboard";
-import ProfilePage from "@/pages/ProfilePage";
+import ProfilePage from "@/features/profile/pages/ProfilePage";
 import NotFoundPage from "@/pages/NotFoundPage";
 import ChallengesPage from "@/features/challenges/pages/ChallengesPage";
 import ChallengePage from "@/features/challenges/pages/ChallengePage";
