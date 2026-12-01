@@ -8,10 +8,11 @@ const cornerBase = "pointer-events-none absolute size-5 border-accent";
 type AvatarCardProps = {
   name: string;
   avatarUrl?: string | null;
+  fallbackAvatarUrl: string;
   level: number;
 };
 
-function AvatarCard({ name, avatarUrl, level }: AvatarCardProps) {
+function AvatarCard({ name, avatarUrl, fallbackAvatarUrl, level }: AvatarCardProps) {
   return (
     <div className="relative w-full max-w-xs p-2">
       <span
@@ -26,6 +27,7 @@ function AvatarCard({ name, avatarUrl, level }: AvatarCardProps) {
       <div className="relative rounded-ui border border-border bg-card/60 p-2 backdrop-blur-glass">
         <Avatar
           src={avatarUrl}
+          fallbackSrc={fallbackAvatarUrl}
           name={name}
           className="aspect-square size-auto w-full border-0"
         />
@@ -91,6 +93,7 @@ type ProfileHeaderProps = AvatarCardProps & PlayerIdentityCardProps & {
 export function ProfileHeader({
   name,
   avatarUrl,
+  fallbackAvatarUrl,
   level,
   email,
   bio,
@@ -103,7 +106,12 @@ export function ProfileHeader({
       </CardHeader>
 
       <div className="flex flex-col gap-stack lg:grid lg:grid-cols-3 lg:gap-gutter">
-        <AvatarCard name={name} avatarUrl={avatarUrl} level={level} />
+        <AvatarCard
+          name={name}
+          avatarUrl={avatarUrl}
+          fallbackAvatarUrl={fallbackAvatarUrl}
+          level={level}
+        />
         <PlayerIdentityCard name={name} email={email} bio={bio} />
         <RankCard rank={rank} />
       </div>

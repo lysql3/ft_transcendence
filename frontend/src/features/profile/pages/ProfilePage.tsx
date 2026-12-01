@@ -1,3 +1,4 @@
+import { getIdenticonUrl } from "@/lib/identicon";
 import { authClient } from "@/features/auth/lib/authClient";
 import { LevelProgressCard } from "../components/LevelProgressCard";
 import { MatchHistoryCard } from "../components/MatchHistoryCard";
@@ -29,6 +30,7 @@ export default function ProfilePage() {
         name={user?.username || "Player"}
         email={user?.email || "example@example.com"}
         avatarUrl={user?.image}
+        fallbackAvatarUrl={getIdenticonUrl(user?.username, user?.id)}
         bio={details ? details.bio?.trim() || "No bio yet." : ""}
         level={stats.level}
         rank={stats.rank}

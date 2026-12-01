@@ -158,7 +158,13 @@ export function SignUpForm({ className }: { className?: string }) {
                 {...register("terms")}
                 aria-invalid={errors.terms ? true : undefined}
                 aria-describedby={errors.terms ? "terms-error" : undefined}
-                className="mt-0.5 size-4 shrink-0 cursor-pointer rounded-ui border-border bg-card accent-accent"
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+
+                  event.preventDefault();
+                  if (!event.repeat) event.currentTarget.click();
+                }}
+                className="mt-0.5 size-4 shrink-0 cursor-pointer rounded-ui border-border bg-card accent-accent focus-visible:outline-offset-2"
               />
               <label
                 htmlFor="terms"
