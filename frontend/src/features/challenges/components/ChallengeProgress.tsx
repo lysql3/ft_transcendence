@@ -1,25 +1,28 @@
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Bar } from "@/components/ui/Bar";
 import { cn } from "@/lib/cn";
-import type { Challenge } from "../types/challenge";
+import type { ChallengeDifficulty } from "../types/challenge";
 import { challengeDifficulties, difficultyPresentation } from "../lib/difficulty";
 
-type DifficultyProgressCardProps = {
-  difficulty: Challenge["difficulty"];
-  challenges: readonly Challenge[];
+type ProgressCounts = { total: number; solved: number };
+
+const sampleProgress: Record<ChallengeDifficulty, ProgressCounts> = {
+  Easy: { total: 10, solved: 3 },
+  Medium: { total: 8, solved: 2 },
+  Hard: { total: 5, solved: 1 },
+};
+
+type DifficultyProgressCardProps = ProgressCounts & {
+  difficulty: ChallengeDifficulty;
 };
 
 function DifficultyProgressCard({
   difficulty,
-  challenges,
+  total,
+  solved,
 }: DifficultyProgressCardProps) {
   const { icon: Icon, textClassName, cardClassName, progressVariant } =
     difficultyPresentation[difficulty];
-  const matchingChallenges = challenges.filter(
-    (challenge) => challenge.difficulty === difficulty,
-  );
-  const total = matchingChallenges.length;
-  const solved = matchingChallenges.filter((challenge) => challenge.solved).length;
   const percent = total > 0 ? Math.floor((solved / total) * 100) : 0;
 
   return (
@@ -61,21 +64,24 @@ function DifficultyProgressCard({
   );
 }
 
-type ChallengeProgressProps = { challenges: readonly Challenge[] };
-
-export default function ChallengeProgress({ challenges }: ChallengeProgressProps) {
+export default function ChallengeProgress() {
   return (
-    <section
-      aria-label="Challenge progress by difficulty"
-      className="grid grid-cols-1 gap-stack sm:grid-cols-3"
-    >
-      {challengeDifficulties.map((difficulty) => (
-        <DifficultyProgressCard
-          key={difficulty}
-          difficulty={difficulty}
-          challenges={challenges}
-        />
-      ))}
+    <section aria-labelledby="challenge-progress-title" className="space-y-4">
+      <div>
+        <h2 id="challenge-progress-title" className="text-lg font-semibold uppercase tracking-ui">
+          Your progress
+        </h2>
+        <p className="text-xs text-muted-foreground">Sample values</p>
+      </div>
+      <div className="grid grid-cols-1 gap-stack sm:grid-cols-3">
+        {challengeDifficulties.map((difficulty) => (
+          <DifficultyProgressCard
+            key={difficulty}
+            difficulty={difficulty}
+            {...sampleProgress[difficulty]}
+          />
+        ))}
+      </div>
     </section>
   );
 }
