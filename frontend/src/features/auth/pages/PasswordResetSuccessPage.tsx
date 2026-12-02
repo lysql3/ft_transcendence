@@ -8,7 +8,7 @@ export default function PasswordResetSuccessPage() {
   const navigate = useNavigate();
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-gutter py-8">
+    <main className="flex flex-1 items-center justify-center px-gutter py-8">
       <MatrixRain />
 
       <Card

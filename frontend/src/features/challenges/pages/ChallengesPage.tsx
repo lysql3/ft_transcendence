@@ -1,3 +1,4 @@
+import ChallengeProgress from "../components/ChallengeProgress";
 import ChallengeTable from "../components/ChallengeTable";
 
 export default function ChallengesPage() {
@@ -14,6 +15,7 @@ export default function ChallengesPage() {
           </p>
         </header>
 
+        <ChallengeProgress />
         <ChallengeTable />
       </main>
     </>

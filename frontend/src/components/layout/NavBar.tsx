@@ -1,3 +1,4 @@
+import { getIdenticonUrl } from "@/lib/identicon";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
@@ -184,10 +185,14 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
   const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const user: NavUser = suppliedUser ?? {
-    name: session?.user.username || session?.user.name || "Player",
+    name: session?.user.username || "Player",
     email: session?.user.email || "example@example.com",
-    avatarUrl: "https://api.dicebear.com/10.x/identicon/svg?backgroundColor=101216&rowColor=ff2e88,00e5ff,ffe600,7cff00,ff6a00,b400ff&seed=" + (session?.user?.name || "Player"),
+    avatarUrl: session?.user?.image,
   };
+
+  const fallbackAvatarUrl = suppliedUser
+    ? getIdenticonUrl(suppliedUser.name)
+    : getIdenticonUrl(session?.user?.username, session?.user?.id);
 
   const close = () => setOpen(false);
 
@@ -239,7 +244,12 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
 
   const menuHeader = (
     <div className="flex items-center gap-3">
-      <Avatar src={user.avatarUrl} name={user.name} className="size-10" />
+      <Avatar
+        src={user.avatarUrl}
+        fallbackSrc={fallbackAvatarUrl}
+        name={user.name}
+        className="size-10"
+      />
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-foreground">
           {user.name}
@@ -279,6 +289,7 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
               >
                 <Avatar
                   src={user.avatarUrl}
+                  fallbackSrc={fallbackAvatarUrl}
                   name={user.name}
                   className="size-8"
                 />

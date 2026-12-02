@@ -8,10 +8,15 @@ import { authClient } from "@/features/auth/lib/authClient";
 type UsernameFieldProps = {
   username: string;
   refreshSession: ReturnType<typeof authClient.useSession>["refetch"];
+  required?: boolean;
 };
 
-export function UsernameField({ username, refreshSession }: UsernameFieldProps) {
-  const [draft, setDraft] = useState<string | null>(null);
+export function UsernameField({
+  username,
+  refreshSession,
+  required = false,
+}: UsernameFieldProps) {
+  const [draft, setDraft] = useState<string | null>(required ? username : null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -19,11 +24,16 @@ export function UsernameField({ username, refreshSession }: UsernameFieldProps) 
     event.preventDefault();
     if (draft === null || saving) return;
 
-    const nextUsername = draft.trim();
+    const nextUsername = draft.trim().toLowerCase();
     setError("");
 
     if (nextUsername.length < 3 || nextUsername.length > 20) {
       setError("Username must be 3–20 characters.");
+      return;
+    }
+
+    if (required && !/^[a-z0-9_]+$/.test(nextUsername)) {
+      setError("Use 3–20 letters, digits, or underscores.");
       return;
     }
 
@@ -34,7 +44,11 @@ export function UsernameField({ username, refreshSession }: UsernameFieldProps) 
       });
 
       if (updateError) {
-        setError(updateError.message || "Could not save your username.");
+        setError(
+          updateError.code === "USERNAME_IS_ALREADY_TAKEN"
+            ? "That username is taken. Choose another."
+            : updateError.message || "Could not save your username.",
+        );
         return;
       }
 
@@ -46,13 +60,13 @@ export function UsernameField({ username, refreshSession }: UsernameFieldProps) 
         return;
       }
 
-      if (savedSession.user.username !== nextUsername.toLowerCase()) {
+      if (savedSession.user.username !== nextUsername) {
         setError("The server did not return the updated username.");
         return;
       }
 
       await refreshSession(options);
-      setDraft(null);
+      if (!required) setDraft(null);
     } catch {
       setError("Could not save your username. Try again.");
     } finally {
@@ -94,16 +108,18 @@ export function UsernameField({ username, refreshSession }: UsernameFieldProps) 
         disabled={saving}
         onChange={(event) => setDraft(event.currentTarget.value)}
       />
-      <Button
-        variant="ghost"
-        size="sm"
-        className="account-edit-button"
-        aria-label="Cancel editing username"
-        disabled={saving}
-        onClick={() => setDraft(null)}
-      >
-        <X size={16} aria-hidden="true" />
-      </Button>
+      {!required && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="account-edit-button"
+          aria-label="Cancel editing username"
+          disabled={saving}
+          onClick={() => setDraft(null)}
+        >
+          <X size={16} aria-hidden="true" />
+        </Button>
+      )}
       <Button type="submit" size="sm" loading={saving}>
         Save
       </Button>

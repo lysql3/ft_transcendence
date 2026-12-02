@@ -20,14 +20,15 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
   const [language, setLanguage] = useState<EditorLanguage>("javascript");
   const [outputHeight, setOutputHeight] = useState(160);
   const editorAreaRef = useRef<HTMLDivElement>(null);
-
   const [maxOutputHeight, setMaxOutputHeight] = useState(160);
-
   const [drafts, setDrafts] = useState<Record<EditorLanguage, string>>(() => ({
     javascript:
       challenge.starterCode?.javascript ?? "// Write your solution here.\n",
-    typescript: challenge.starterCode?.typescript ?? "// Write your solution here.\n",
+    typescript:
+      challenge.starterCode?.typescript ?? "// Write your solution here.\n",
   }));
+  const [isRunning, setIsRunning] = useState(false);
+  const [runOutput, setRunOutput] = useState("");
 
   const code = drafts[language];
 
@@ -53,7 +54,6 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
     return () => observer.disconnect();
   }, []);
 
-  // Keep at least 160px for Monaco, including after viewport changes.
   useEffect(() => {
     const area = editorAreaRef.current;
     if (!area) return;
@@ -65,6 +65,69 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
     observer.observe(area);
     return () => observer.disconnect();
   }, [outputHeight]);
+
+  async function handleRun() {
+    if (isRunning || !code.trim()) return;
+    const testCases = challenge.visibleTestCases;
+
+    if (testCases.length === 0) {
+      setRunOutput("This challenge has no visible test cases.");
+      return;
+    }
+    
+    setIsRunning(true);
+    setRunOutput("Running code...");
+
+    try {
+      const languageResponse = await fetch("/api/language", {
+        credentials: "include",
+      });
+
+      if (!languageResponse.ok)
+        throw new Error(
+          `Could not load the language list (${languageResponse.status}).`,
+        );
+
+      const languages: { id: number; name: string }[] =
+        await languageResponse.json();
+      const selectedLanguage = languages.find(({ name }) => name === language);
+
+      if (!selectedLanguage) {
+        throw new Error(
+          `${editorLanguages[language].label} is unavailable on the server.`,
+        );
+      }
+
+      const response = await fetch("/api/run", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ languageId: selectedLanguage.id, code }),
+      });
+
+      if (!response.ok)
+        throw new Error(`Run request failed (${response.status}).`);
+
+      const result: {
+        status: string;
+        stdout?: string;
+        stderr?: string;
+        compileOutput?: string;
+      } = await response.json();
+      const details = [
+        result.stdout,
+        result.stderr,
+        result.compileOutput,
+      ].filter(Boolean);
+      setRunOutput([`Status: ${result.status}`, ...details].join("\n"));
+    } catch (error) {
+      setRunOutput(
+        error instanceof Error ? error.message : "Unable to run code.",
+      );
+    } finally {
+      setIsRunning(false);
+    }
+  }
 
   return (
     <Card
@@ -124,7 +187,13 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
         aria-label="Code actions"
         className="flex shrink-0 flex-wrap items-center justify-end gap-inline border-t border-border bg-card px-4 py-3"
       >
-        <Button variant="outline" size="sm">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRun}
+          loading={isRunning}
+          disabled={!code.trim()}
+        >
           <Play aria-hidden="true" className="size-4" />
           Run code
         </Button>
@@ -145,7 +214,7 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
         reverse
         onValueChange={setOutputHeight}
       />
-      <ChallengeOutput height={outputHeight} />
+      <ChallengeOutput height={outputHeight} output={runOutput} />
     </Card>
   );
 }
