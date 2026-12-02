@@ -26,7 +26,7 @@ function DifficultyProgressCard({
   const percent = total > 0 ? Math.floor((solved / total) * 100) : 0;
 
   return (
-    <Card variant="gradient" className={cn("min-w-0", cardClassName)}>
+    <Card variant="gradient" className={cn("min-w-0 bg-card", cardClassName)}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <div className="flex items-center gap-2">
           <Icon aria-hidden="true" className={`size-5 shrink-0 ${textClassName}`} />

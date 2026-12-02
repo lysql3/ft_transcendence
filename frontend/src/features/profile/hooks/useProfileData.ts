@@ -4,6 +4,7 @@ import type { ProfileStats } from "../types/profile";
 type ProfileDetails = {
   userId: string;
   bio: string | null;
+  elo: number;
 };
 
 type ProfileResponse<T> = { userId: string; data: T };

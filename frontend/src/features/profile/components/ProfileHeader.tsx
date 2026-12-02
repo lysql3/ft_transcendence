@@ -65,28 +65,40 @@ function PlayerIdentityCard({ name, email, bio }: PlayerIdentityCardProps) {
   );
 }
 
-function RankCard({ rank }: { rank: number }) {
+function RankCard({ elo, rank }: { elo?: number; rank: number }) {
   const currentRank = Math.max(1, Math.floor(rank));
 
   return (
     <Card
       variant="flat"
-      className="flex min-h-32 min-w-0 flex-col items-center justify-center gap-2 text-center"
+      padding="none"
+      className="flex min-h-32 min-w-0 flex-wrap items-center justify-center gap-gutter text-center"
     >
-      <h2 className="text-lg font-medium uppercase tracking-ui text-muted-foreground">
-        Global rank
-      </h2>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col items-center gap-2">
+        <h2 className="text-lg font-medium uppercase tracking-ui text-muted-foreground">
+          Elo
+        </h2>
         <p className="text-3xl font-medium leading-none tracking-ui text-accent tabular-nums sm:text-4xl">
-          #{numberFormat.format(currentRank)}
+          {elo === undefined ? "—" : numberFormat.format(elo)}
         </p>
-        <Award aria-hidden="true" className="size-8 text-accent" />
+      </div>
+      <div className="flex flex-col items-center gap-2">
+        <h2 className="text-lg font-medium uppercase tracking-ui text-muted-foreground">
+          Global rank
+        </h2>
+        <div className="flex items-center gap-2">
+          <p className="text-3xl font-medium leading-none tracking-ui text-accent tabular-nums sm:text-4xl">
+            #{numberFormat.format(currentRank)}
+          </p>
+          <Award aria-hidden="true" className="size-8 text-accent" />
+        </div>
       </div>
     </Card>
   );
 }
 
 type ProfileHeaderProps = AvatarCardProps & PlayerIdentityCardProps & {
+  elo?: number;
   rank: number;
 };
 
@@ -97,6 +109,7 @@ export function ProfileHeader({
   level,
   email,
   bio,
+  elo,
   rank,
 }: ProfileHeaderProps) {
   return (
@@ -113,7 +126,7 @@ export function ProfileHeader({
           level={level}
         />
         <PlayerIdentityCard name={name} email={email} bio={bio} />
-        <RankCard rank={rank} />
+        <RankCard elo={elo} rank={rank} />
       </div>
     </Card>
   );

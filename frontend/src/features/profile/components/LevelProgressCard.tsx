@@ -18,7 +18,6 @@ export function LevelProgressCard({
 }: LevelProgressCardProps) {
   const current = Math.min(Math.max(value, 0), max);
   const remaining = max - current;
-  // floor, not round: 99.7% must not read as "100%" while XP is still missing
   const percent = max > 0 ? Math.floor((current / max) * 100) : 0;
 
   return (
