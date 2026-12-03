@@ -7,27 +7,36 @@ import {
 	OnGatewayInit,
 	OnGatewayConnection,
 	OnGatewayDisconnect,
+	WsException,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Inject, Logger } from '@nestjs/common';
+import { HttpException, Inject, Logger, ValidationPipe } from '@nestjs/common';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { createAuth } from '../auth.js';
+import { ChatService } from '../chat/chat.service.js';
+import { SendMessageDto } from '../chat/dto/send-message.dto.js';
 
 type Auth = ReturnType<typeof createAuth>;
+
+interface SocketData {
+	userId?: string;
+}
 
 @WebSocketGateway({
 	cors: { origin: process.env.FRONTEND_URL, credentials: true },
 })
-@WebSocketGateway()
 export class EventsGateway
-implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
+	implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
 	@WebSocketServer()
 	server: Server;
 
 	private readonly logger = new Logger(EventsGateway.name);
 
-	constructor(@Inject('AUTH') private readonly auth: Auth) {}
+	constructor(
+		@Inject('AUTH') private readonly auth: Auth,
+		private readonly chat: ChatService,
+	) {}
 
 	afterInit() {
 		this.logger.log('EventsGateway initialized');
@@ -43,6 +52,8 @@ implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 			client.disconnect();
 			return;
 		}
+
+		(client.data as SocketData).userId = session.user.id;
 
 		await client.join(`user:${session.user.id}`);
 		this.logger.log(`Client ${client.id} joined user:${session.user.id}`);
@@ -60,5 +71,30 @@ implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 			event: 'pong',
 			data: { timestamp, clientData: data },
 		};
+	}
+
+	@SubscribeMessage('chat:send')
+	async handleChatSend(
+		@ConnectedSocket() client: Socket,
+		@MessageBody(new ValidationPipe({ transform: true })) data: SendMessageDto,
+	) {
+		const userId = (client.data as SocketData).userId;
+		if (!userId) throw new WsException('Not authenticated');
+
+		try {
+			const { message, recipientId } = await this.chat.send(
+				userId,
+				data.conversationId,
+				data.content,
+			);
+
+			this.server.to(`user:${recipientId}`).emit('chat:message', message);
+			return { ok: true, message };
+		} catch (e) {
+			if (e instanceof HttpException) throw new WsException(e.message);
+
+			this.logger.error(`chat:send failed: ${(e as Error).message}`, (e as Error).stack);
+			throw new WsException('Internal server error');
+		}
 	}
 }

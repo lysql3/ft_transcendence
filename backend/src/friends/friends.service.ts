@@ -116,4 +116,17 @@ export class FriendsService {
     await this.prisma.friendship.delete({ where: { id } });
     return { message: 'Friendship removed' };
   }
+
+  async areFriends(a: string, b: string) {
+    const f = await this.prisma.friendship.findFirst({
+      where: {
+        status: 'accepted',
+        OR: [
+          { requesterId: a, addresseeId: b },
+          { requesterId: b, addresseeId: a },
+        ],
+      },
+    });
+    return !!f;
+  }
 }
