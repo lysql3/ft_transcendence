@@ -8,7 +8,7 @@ import ResetLinkSentPage from "@/features/auth/pages/ResetLinkSentPage";
 import PasswordResetSuccessPage from "@/features/auth/pages/PasswordResetSuccessPage";
 
 import LandingPage from "@/pages/LandingPage";
-import Dashboard from "@/pages/Dashboard";
+import Dashboard from "@/features/dashboard/DashboardPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import ChallengesPage from "@/features/challenges/pages/ChallengesPage";
 import ChallengePage from "@/features/challenges/pages/ChallengePage";

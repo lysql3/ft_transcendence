@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import ChallengeRow from "./ChallengeRow";
-import { useState, useRef, useEffect, useId } from "react";
+import { useState, useRef, useEffect, useId, useMemo } from "react";
 import { Spinner } from "@/components/ui/Spinner";
 import { listProblems, type ProblemPage, type ProblemSort } from "../lib/problemApi";
 
@@ -22,20 +22,24 @@ const challengeFilters: ChallengeFilter[] = [
   "Recursion",
 ];
 
-const LOADING_DELAY_MS = 0;
 const SEARCH_DEBOUNCE_MS = 500;
 
 export default function ChallengeTable() {
   const titleId = useId();
   const resultsId = useId();
-  const [filter, setFilter] = useState<ChallengeFilter | null>(null);
-  const [searchInput, setSearchInput] = useState<string | null>(null);
+  const [selectedTag, setFilter] = useState<ChallengeFilter>("All");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
   const [sort, setSort] = useState<ProblemSort | null>(null);
-  const selectedTag = filter ?? "All";
-  const search = searchInput?.trim() ?? "";
-  const firstPageDelay = searchInput !== null
-    ? SEARCH_DEBOUNCE_MS
-    : filter !== null ? LOADING_DELAY_MS : 0;
+  const searchPending = searchInput.trim() !== search;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(searchInput.trim());
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   function toggleSort(by: ProblemSort["by"]) {
     setSort((current) => ({
@@ -47,7 +51,7 @@ export default function ChallengeTable() {
   }
 
   return (
-    <Card as="section" aria-labelledby={titleId} variant="flat" padding="none">
+    <Card as="section" aria-labelledby={titleId} variant="gradient" >
       <h2
         id={titleId}
         className="mb-4 text-lg font-semibold uppercase tracking-ui text-foreground"
@@ -58,7 +62,7 @@ export default function ChallengeTable() {
         type="search"
         label="Search challenges"
         placeholder="Search by title"
-        value={searchInput ?? ""}
+        value={searchInput}
         onChange={(event) => setSearchInput(event.target.value)}
         aria-controls={resultsId}
         wrapperClassName="mb-4 max-w-md"
@@ -103,11 +107,10 @@ export default function ChallengeTable() {
           />
         </div>
         <ChallengeResults
-          key={JSON.stringify([selectedTag, search, firstPageDelay, sort])}
           selectedTag={selectedTag}
           search={search}
           sort={sort}
-          firstPageDelay={firstPageDelay}
+          searchPending={searchPending}
           onClearFilter={() => setFilter("All")}
         />
       </CardContent>
@@ -144,80 +147,96 @@ function ChallengeResults({
   selectedTag,
   search,
   sort,
-  firstPageDelay,
+  searchPending,
   onClearFilter,
 }: {
   selectedTag: ChallengeFilter;
   search: string;
   sort: ProblemSort | null;
-  firstPageDelay: number;
+  searchPending: boolean;
   onClearFilter: () => void;
 }) {
-  const [results, setResults] = useState<ProblemPage | null>(null);
-  const [request, setRequest] = useState<{ page: number; limit?: number }>({
-    page: 1,
-    limit: 5,
-  });
-  const [status, setStatus] = useState<"loading" | "ready" | "error">(
-    "loading",
+  const firstRequest = useMemo(
+    () => ({ selectedTag, search, sort, page: 1, limit: 5 }),
+    [selectedTag, search, sort],
   );
+  const [nextRequest, setNextRequest] = useState<{
+    query: typeof firstRequest;
+    request: typeof firstRequest;
+  } | null>(null);
+  const request = nextRequest?.query === firstRequest ? nextRequest.request : firstRequest;
+  const [settled, setSettled] = useState<{
+    request: typeof firstRequest;
+    error: boolean;
+  } | null>(null);
+  const [displayed, setDisplayed] = useState<{
+    query: typeof firstRequest;
+    results: ProblemPage;
+  } | null>(null);
+  const [retry, setRetry] = useState(0);
   const loadMoreRef = useRef<HTMLDivElement>(null);
-  const hasMore =
-    results !== null && results.page * results.limit < results.total;
-  const loadingLabel = results ? "Loading more challenges" : "Loading challenges";
+  const results = displayed?.results;
+  const displayedTag = displayed?.query.selectedTag ?? selectedTag;
+  const displayedSearch = displayed?.query.search ?? search;
+  const status = settled?.request !== request
+    ? "loading"
+    : settled.error ? "error" : "ready";
+  const updating = searchPending || (status === "loading" && request.page === 1);
+  const hasMore = displayed?.query === firstRequest &&
+    results !== undefined && results.page * results.limit < results.total;
 
   useEffect(() => {
     const controller = new AbortController();
-    const tag = selectedTag === "All" ? undefined : selectedTag;
+    const tag = request.selectedTag === "All" ? undefined : request.selectedTag;
 
-    function loadPage() {
-      void listProblems({ ...request, tag, search, sort }, controller.signal)
-        .then((response) => {
-          if (controller.signal.aborted) return;
+    void listProblems({
+      page: request.page,
+      limit: request.limit,
+      tag,
+      search: request.search,
+      sort: request.sort,
+    }, controller.signal)
+      .then((response) => {
+        if (controller.signal.aborted) return;
 
-          setResults((current) => ({
+        setDisplayed((current) => ({
+          query: firstRequest,
+          results: {
             ...response,
-            items: [...(current?.items ?? []), ...response.items],
-          }));
-          setStatus("ready");
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setStatus("error");
-        });
-    }
+            items: request.page > 1 && current?.query === firstRequest
+              ? [...current.results.items, ...response.items]
+              : response.items,
+          },
+        }));
+        setSettled({ request, error: false });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSettled({ request, error: true });
+      });
 
-    let timer: number | undefined;
-    const delay = request.page > 1 ? LOADING_DELAY_MS : firstPageDelay;
-    if (delay > 0) {
-      timer = window.setTimeout(loadPage, delay);
-    } else {
-      loadPage();
-    }
-
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [request, selectedTag, search, sort, firstPageDelay]);
+    return () => controller.abort();
+  }, [firstRequest, request, retry]);
 
   useEffect(() => {
     const marker = loadMoreRef.current;
-    if (!marker || !results || !hasMore || status !== "ready") return;
+    if (!marker || !results || !hasMore || status !== "ready" || searchPending) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
 
         observer.disconnect();
-        setStatus("loading");
-        setRequest({ page: results.page + 1, limit: results.limit });
+        setNextRequest({
+          query: firstRequest,
+          request: { ...firstRequest, page: results.page + 1, limit: results.limit },
+        });
       },
       { rootMargin: "10px" },
     );
 
     observer.observe(marker);
     return () => observer.disconnect();
-  }, [results, hasMore, status]);
+  }, [results, hasMore, status, searchPending, firstRequest]);
 
   return (
     <>
@@ -227,15 +246,19 @@ function ChallengeResults({
           aria-live="polite"
           className="text-xs text-muted-foreground tabular-nums"
         >
-          Showing {results.items.length} of {results.total} challenges
-          {selectedTag !== "All" && ` in ${selectedTag}`}
+          {updating ? "Updating challenges…" : (
+            <>
+              Showing {results.items.length} of {results.total} challenges
+              {displayedTag !== "All" && ` in ${displayedTag}`}
+            </>
+          )}
         </p>
       )}
       {results &&
         (results.items.length > 0 ? (
           <ul
             aria-label="Challenges"
-            aria-busy={status === "loading"}
+            aria-busy={searchPending || status === "loading"}
             className="flex flex-col gap-stack"
           >
             {results.items.map((challenge) => (
@@ -245,24 +268,24 @@ function ChallengeResults({
         ) : (
           <div className="flex flex-col items-center gap-stack rounded-ui border border-border bg-card/20 px-gutter py-8 text-center">
             <p className="text-sm text-muted-foreground">
-              {search
+              {displayedSearch
                 ? "No challenges match your search."
-                : selectedTag === "All"
+                : displayedTag === "All"
                 ? "No challenges found."
-                : `No challenges found for ${selectedTag}.`}
+                : `No challenges found for ${displayedTag}.`}
             </p>
-            {selectedTag !== "All" && (
+            {displayedTag !== "All" && !updating && selectedTag !== "All" && (
               <Button variant="outline" onClick={onClearFilter}>
                 Show all challenges
               </Button>
             )}
           </div>
         ))}
-      {status === "loading" && (
+      {status === "loading" && (!results || request.page > 1) && (
         <div className="flex items-center justify-center gap-inline py-6 text-accent">
-          <Spinner size="sm" label={loadingLabel} />
+          <Spinner size="sm" label={results ? "Loading more challenges" : "Loading challenges"} />
           <span aria-hidden="true" className="text-xs uppercase tracking-ui">
-            {loadingLabel}…
+            {results ? "Loading more challenges…" : "Loading challenges…"}
           </span>
         </div>
       )}
@@ -272,8 +295,8 @@ function ChallengeResults({
           <Button
             variant="outline"
             onClick={() => {
-              setStatus("loading");
-              setRequest({ ...request });
+              setSettled(null);
+              setRetry((previous) => previous + 1);
             }}
           >
             Try again

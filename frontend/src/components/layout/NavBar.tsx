@@ -9,16 +9,21 @@ import {
   Settings,
   Bell,
   ChevronDown,
+  Code,
+  Home,
   LogOut,
   Menu,
+  Trophy,
   User as UserIcon,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { authClient } from "@/features/auth/lib/authClient";
 
 export type NavLink = {
   label: string;
   href: string;
+  icon?: LucideIcon;
   /** Other routes that represent the same navigation section. */
   activePaths?: string[];
 };
@@ -32,9 +37,9 @@ type NavUser = {
 const guestLinks: NavLink[] = [];
 
 const userLinks: NavLink[] = [
-  { label: "Home", href: "/", activePaths: ["/dashboard"] },
-  { label: "Challenges", href: "/challenges" },
-  { label: "Leaderboard", href: "/leaderboard" },
+  { label: "Home", href: "/", icon: Home, activePaths: ["/dashboard"] },
+  { label: "Challenges", href: "/challenges", icon: Code },
+  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
 ];
 
 type LinkItemProps = {
@@ -44,14 +49,14 @@ type LinkItemProps = {
 };
 
 const desktopLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `block border-b pb-1 text-sm font-medium transition-colors duration-(--duration) ease-ui hover:text-accent ${
+  `flex items-center gap-2 border-b pb-1 text-sm font-medium transition-colors duration-(--duration) ease-ui hover:text-accent ${
     isActive
       ? "border-accent text-accent"
       : "border-transparent text-muted-foreground"
   }`;
 
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `block py-3 text-sm font-medium transition-colors duration-(--duration) ease-ui hover:text-accent ${
+  `flex items-center gap-2 py-3 text-sm font-medium transition-colors duration-(--duration) ease-ui hover:text-accent ${
     isActive ? "text-accent" : "text-muted-foreground"
   }`;
 
@@ -70,7 +75,7 @@ export function LinkItem({
         isDesktop ? "hidden items-center gap-8 md:flex" : "flex flex-col py-2"
       }
     >
-      {links.map(({ label, href, activePaths = [] }) => {
+      {links.map(({ label, href, icon: Icon, activePaths = [] }) => {
         const isActive = [href, ...activePaths].some((path) =>
           matchPath({ path, end: href === "/" }, pathname),
         );
@@ -89,6 +94,7 @@ export function LinkItem({
               })}
               onClick={onNavigate}
             >
+              {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}
               {label}
             </Link>
           </li>
