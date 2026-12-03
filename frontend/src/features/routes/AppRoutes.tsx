@@ -11,6 +11,7 @@ import LandingPage from "@/pages/LandingPage";
 import Dashboard from "@/features/dashboard/DashboardPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import ChallengesPage from "@/features/challenges/pages/ChallengesPage";
+import LeaderboardPage from "@/features/leaderboard/pages/LeaderboardPage";
 import ChallengePage from "@/features/challenges/pages/ChallengePage";
 import SettingsPage from "../settings/pages/SettingsPage";
 import ChooseUsernamePage from "../auth/pages/ChooseUsernamePage";
@@ -66,6 +67,7 @@ export function AppRoutes() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/challenges" element={<ChallengesPage />} />
+        <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/challenges/:slug" element={<ChallengePage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
