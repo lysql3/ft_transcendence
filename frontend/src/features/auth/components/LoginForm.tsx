@@ -13,7 +13,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LoginSchema, type LoginFormData } from "@/features/auth/schemas/auth";
 import { Link } from "react-router-dom";
 import { useEmailAuthSubmit } from "../hooks/useEmailAuthSubmit";
-import { GoogleSignInButton } from "./GoogleSignInButton";
+import { GitHubSignInButton } from "./GitHubSignInButton";
 
 const linkClass =
   "text-accent underline underline-offset-4 transition-colors duration-(--duration) hover:text-accent/80";
@@ -24,7 +24,7 @@ const serverErrorFields: Record<string, "email" | "password"> = {
 };
 
 export function LoginForm({ className }: { className?: string }) {
-  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
+  const [isGitHubSubmitting, setIsGitHubSubmitting] = useState(false);
   const {
     register,
     handleSubmit,
@@ -86,17 +86,17 @@ export function LoginForm({ className }: { className?: string }) {
             variant="solid"
             size="lg"
             loading={isSubmitting}
-            disabled={!isValid || isGoogleSubmitting}
+            disabled={!isValid || isGitHubSubmitting}
             className="mt-2 w-full"
           >
             Log in
           </Button>
-          <GoogleSignInButton
-            label="Log in with Google"
+          <GitHubSignInButton
+            label="Continue with GitHub"
             disabled={isSubmitting}
             onStart={() => clearErrors("root")}
             onError={(message) => setError("root", { type: "server", message })}
-            onLoadingChange={setIsGoogleSubmitting}
+            onLoadingChange={setIsGitHubSubmitting}
           />
           {errors.root?.message && (
             <p role="alert" className="text-center text-xs text-destructive">

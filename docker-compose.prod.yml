@@ -16,7 +16,9 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       - BETTER_AUTH_URL=https://localhost
       - FRONTEND_URL=https://localhost
-    command: npm run prisma:migrate:deploy
+    command: sh -c "npm run prisma:migrate:deploy && npx prisma db seed"
+    volumes:
+      - ./data/problems:/app/data/problems
 
   frontend-nginx:
     build:

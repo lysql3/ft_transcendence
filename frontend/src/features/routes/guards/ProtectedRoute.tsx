@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { matchPath, Navigate, Outlet, useLocation } from "react-router-dom";
 import { authClient } from "../../auth/lib/authClient";
 import { Spinner } from "@/components/ui/Spinner";
 import { Button } from "@/components/ui/Button";
@@ -26,6 +26,16 @@ export function ProtectedRoute() {
 
   if (!session) {
     return <Navigate to="/login" replace />;
+  }
+
+  const isChoosingUsername = Boolean(matchPath("/choose-username", pathname));
+
+  if (!session.user.username && !isChoosingUsername) {
+    return <Navigate to="/choose-username" replace />;
+  }
+
+  if (session.user.username && isChoosingUsername) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return (

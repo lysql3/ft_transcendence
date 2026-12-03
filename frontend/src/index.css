@@ -453,7 +453,7 @@
   --warning: #78460e;
   --info: #275983;
 
-  --radius: 4px;
+  --radius: 8px;
   --blur: 6px;
   --glow-box: 0 0 22px -6px color-mix(in srgb, var(--accent) 45%, transparent);
   --glow-text: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -478,7 +478,7 @@
   --warning: #734609;
   --info: #1e5880;
 
-  --radius: 4px;
+  --radius: 0px;
   --blur: 6px;
   --glow-box: 0 0 22px -6px color-mix(in srgb, var(--accent) 45%, transparent);
   --glow-text: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);

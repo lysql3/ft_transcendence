@@ -13,6 +13,7 @@ import { AuthModule } from '@thallesp/nestjs-better-auth';
 import { ProblemModule } from './problem/problem.module.js';
 import { LanguageModule } from './language/language.module.js';
 import { JudgeModule } from './judge/judge.module.js';
+import { AnalyticsModule } from './analytics/analytics.module.js';
 import { SubmissionModule } from './submission/submission.module.js';
 import { RunModule } from './run/run.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -39,6 +40,7 @@ import { ChatModule } from './chat/chat.module.js';
 			ProblemModule,
 			LanguageModule,
 			JudgeModule,
+			AnalyticsModule,
 			SubmissionModule,
 			RunModule,
 
