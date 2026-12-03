@@ -317,6 +317,7 @@ make fclean
 | `make` / `make help` | Show all available commands                           |
 | `make dev`           | Build and start dev stack with live reload (attached) |
 | `make dev-d`         | Start dev stack in background                         |
+| `make dev-mock`      | Start dev stack in background with mock Judge0        |
 | `make build-dev`     | Build dev images (`target: dev`)                      |
 | `make down-dev`      | Stop dev containers                                   |
 | `make logs-dev`      | Stream dev logs                                       |
@@ -334,6 +335,78 @@ make fclean
 
 ---
 
+## Mock Judge0 for Development
+
+The Python mock lets you develop the Run and Submit flows using simulated Judge0 results. It accepts the app's usual submissions and treats the submitted source as data. The mock runs on the dev Docker network, and the dev backend connects to it automatically in mock mode.
+
+### Start and verify
+
+```bash
+make dev-mock
+```
+
+Open `http://localhost:5173` to use the dev app. To verify mock mode through the API, send a JavaScript submission to the dev gateway. If you changed `FRONTEND_DEV_PORT` in `.env`, use that port in the URL.
+
+```bash
+curl --fail-with-body --silent --show-error http://localhost:5173/api/judge/test \
+  -H 'Content-Type: application/json' \
+  --data '{"sourceCode":"console.log(42);","languageId":63,"stdin":""}'
+```
+
+With the default settings, the backend returns this fixture.
+
+```json
+{
+  "status": "accepted",
+  "judgeStatusId": 3,
+  "stdout": "Mock output",
+  "stderr": null,
+  "compileOutput": null,
+  "time": "0.001",
+  "memory": 1024
+}
+```
+
+### Simulate verdicts and output
+
+Run the command for the verdict you want.
+
+```bash
+make judge-mock-status JUDGE0_MOCK_STATUS=accepted
+make judge-mock-status JUDGE0_MOCK_STATUS=wrong_answer
+make judge-mock-status JUDGE0_MOCK_STATUS=time_limit_exceeded
+make judge-mock-status JUDGE0_MOCK_STATUS=compilation_error
+make judge-mock-status JUDGE0_MOCK_STATUS=runtime_error
+make judge-mock-status JUDGE0_MOCK_STATUS=internal_error
+```
+
+The new verdict applies to subsequent requests immediately. Repeat the Run or Submit action in the app or rerun the API command above. The mock keeps the live setting in memory and returns to its startup verdict after a restart.
+
+Set the initial verdict and simulated stdout when starting the mock.
+
+```bash
+make dev-mock JUDGE0_MOCK_STATUS=accepted JUDGE0_MOCK_STDOUT='42'
+```
+
+| `JUDGE0_MOCK_STATUS` | Judge0 ID | Result in the app |
+| -------------------- | --------- | ----------------- |
+| `accepted` (default) | `3` | Configured stdout, timing, and memory |
+| `wrong_answer` | `4` | Wrong-answer verdict with configured stdout |
+| `time_limit_exceeded` | `5` | Time-limit verdict with simulated timing and memory |
+| `compilation_error` | `6` | Mock error in `compileOutput` |
+| `runtime_error` | `11` | Mock error in `stderr` |
+| `internal_error` | `13` | Internal-error verdict |
+
+Every verdict uses the same response fields. Fields without a value are `null`. `JUDGE0_MOCK_STDOUT` supplies one stdout value for every request with an `accepted` or `wrong_answer` verdict. To test a full submission being accepted, choose a problem whose test cases all expect that stdout value. The app compares stdout against each test case after it receives an `accepted` verdict.
+
+### Stop or switch back
+
+```bash
+make down-dev JUDGE0_MOCK=1
+```
+
+Then run `make dev-d` to start dev with the configured real Judge0 again. To inspect the running mock stack, use `make logs-dev JUDGE0_MOCK=1`.
+
 ## Single-Command Production Stack
 
 On a clean clone, use the Makefile entry point:
@@ -342,32 +415,35 @@ On a clean clone, use the Makefile entry point:
 make prod-d
 ```
 
-This initializes `.env`, builds the production images, checks the Judge0 cgroup requirement, starts Judge0 dependencies and workers, and starts the production backend and Nginx gateway. For attached logs, use `make prod`.
+This initializes `.env` and builds and starts the app. Dev and prod use the same Judge0 server on `judge_net`. Both reuse the running Judge0 stack or start it if needed. The app's migration service applies migrations and seeds the database before the backend starts. For attached logs, use `make prod`.
+
+Run `make cgroup-check` to check whether the Docker host supports execution with the bundled worker. Run `make prod-ready` to test execution separately. It submits a small JavaScript program and waits up to 90 seconds for a worker to return an accepted verdict and the expected output. Inspect Judge0 with `docker compose -p judge0 -f judge0/docker-compose.yml logs server workers`.
 
 The development defaults are not production secrets. Before deploying, replace database passwords, `BETTER_AUTH_SECRET`, GitHub credentials, Judge0 authentication, Redis, and Judge0 PostgreSQL values with deployment secrets.
 
-### Judge0 Cgroup Requirement
+### Judge0 Cgroups
 
-Judge0 execution containers require cgroup v1. If Docker reports cgroup v2, Judge0 will fail even if the application stack starts:
+The bundled Judge0 1.13.1 worker requires cgroup v1 with the memory controller available. Judge0 status 13 means `Internal Error`. If the worker logs report `Failed to create control group /sys/fs/cgroup/memory/box-…`, Isolate could not initialize the submission sandbox. Debian 13's stock kernel provides the memory controller only through cgroup v2, even when Docker reports cgroup v1.
 
-```text
-Judge0 setup failed: Docker is using cgroup v2, but this Judge0 image requires cgroup v1.
-```
-
-Switch the Linux host to cgroup v1, reboot, and verify:
+On a kernel that supports the v1 memory controller, add `systemd.unified_cgroup_hierarchy=0` to the existing `GRUB_CMDLINE_LINUX` assignment in `/etc/default/grub`. Preserve the other boot arguments. With systemd 257 and a compatible kernel, also add `SYSTEMD_CGROUP_ENABLE_LEGACY_FORCE=1`.
 
 ```bash
-sudo sh -c 'printf "\nGRUB_CMDLINE_LINUX=\"$GRUB_CMDLINE_LINUX systemd.unified_cgroup_hierarchy=0\"\n" >> /etc/default/grub'
+sudoedit /etc/default/grub
 sudo update-grub
 sudo reboot
-
-docker info --format '{{.CgroupVersion}}'
 ```
 
-The Makefile targets run `scripts/check-cgroup-v1.sh` before starting Judge0:
+After reboot, check that Docker reports `1 true`.
 
 ```bash
-make prod-d
-make dev
-make judge-up
+docker info --format '{{.CgroupVersion}} {{.MemoryLimit}}'
+```
+
+To run submissions on a host such as stock Debian 13, use a Judge0 instance on a compatible host or VM. The upstream release recommends Ubuntu 22.04 in cgroup v1 mode. [Judge0 1.13.1 deployment requirements](https://github.com/judge0/judge0/releases/tag/v1.13.1)
+
+Enable `ENABLE_WAIT_RESULT=true` on the external Judge0 instance for the app's submissions. Set `JUDGE0_URL` and `JUDGE0_AUTH_TOKEN` in `.env` for the instance reachable from the backend container. To test the external worker, run `make prod-ready JUDGE0_LOCAL=0`.
+
+```bash
+make dev-d JUDGE0_LOCAL=0
+make prod-d JUDGE0_LOCAL=0
 ```

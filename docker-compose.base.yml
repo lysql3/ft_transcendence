@@ -20,7 +20,6 @@ services:
       - ft_tra_networks
 
   backend:
-    command: sh -c "npm run prisma:generate && npx prisma migrate deploy && npx prisma db seed && npm run start:prod"
     build:
       context: ./backend
     restart: unless-stopped
@@ -68,7 +67,7 @@ networks:
     driver: bridge
   judge_net:
     name: judge_net
-    driver: bridge
+    external: true
 
 volumes:
   pgdata:
