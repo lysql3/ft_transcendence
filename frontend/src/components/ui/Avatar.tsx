@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import defaultAvatar from "@/assets/images/default-avatar.png";
 
 type AvatarProps = {
   src?: string | null;
+  fallbackSrc?: string;
   name: string;
   className?: string;
 };
 
-export function Avatar({ src, name, className }: AvatarProps) {
+export function Avatar({ src, fallbackSrc, name, className }: AvatarProps) {
   const [failedSources, setFailedSources] = useState<string[]>([]);
 
-  const imageSrc = [src?.trim(), defaultAvatar].find(
+  const imageSrc = [src?.trim(), fallbackSrc].find(
     (candidate) => candidate && !failedSources.includes(candidate),
   );
 

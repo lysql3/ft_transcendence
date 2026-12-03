@@ -1,0 +1,25 @@
+services:
+  backend:
+    environment:
+      JUDGE0_URL: http://judge-mock:2358
+      JUDGE0_AUTH_TOKEN: ""
+    depends_on:
+      judge-mock:
+        condition: service_healthy
+
+  judge-mock:
+    image: python:3.12-alpine
+    init: true
+    command: ["python", "/app/mock_server.py"]
+    environment:
+      JUDGE0_MOCK_STATUS: ${JUDGE0_MOCK_STATUS:-accepted}
+      JUDGE0_MOCK_STDOUT: ${JUDGE0_MOCK_STDOUT-Mock output}
+    volumes:
+      - ./judge0/mock_server.py:/app/mock_server.py:ro
+    networks:
+      - ft_tra_networks
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:2358/languages', timeout=1).close()"]
+      interval: 2s
+      timeout: 2s
+      retries: 10

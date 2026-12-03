@@ -61,7 +61,7 @@ function RecoveryCard() {
 
 export default function ResetPasswordPage() {
   return (
-    <main className="flex min-h-dvh items-center justify-center px-gutter py-8">
+    <main className="flex flex-1 items-center justify-center px-gutter py-8">
       <MatrixRain />
       <div className="mx-auto grid w-full max-w-md grid-cols-1 gap-gutter lg:max-w-4xl lg:grid-cols-2">
         <RecoveryCard />

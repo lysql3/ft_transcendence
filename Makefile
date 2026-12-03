@@ -1,14 +1,24 @@
 COMPOSE			= docker compose
 LOAD_ENV 		= set -a && . ./$(ENV_FILE) && set +a
 ENV_FILE		= .env
+JUDGE0_LOCAL	?= 1
+JUDGE0_MOCK		?= 0
 
 
 COMPOSE_BASE	= docker-compose.base.yml
 COMPOSE_DEV		= docker-compose.dev.yml
 COMPOSE_PROD	= docker-compose.prod.yml
 
-CMD_DEV			= $(COMPOSE) -p "dev" --env-file $(ENV_FILE) -f $(COMPOSE_BASE) -f $(COMPOSE_DEV)
+CMD_DEV_BASE	= $(COMPOSE) -p "dev" --env-file $(ENV_FILE) -f $(COMPOSE_BASE) -f $(COMPOSE_DEV)
+CMD_DEV_MOCK	= $(CMD_DEV_BASE) -f docker-compose.dev-mock.yml
 CMD_PROD		= $(COMPOSE) -p "prod" --env-file $(ENV_FILE) -f $(COMPOSE_BASE) -f $(COMPOSE_PROD)
+CMD_JUDGE		= $(COMPOSE) -p "judge0" --env-file $(ENV_FILE) -f judge0/docker-compose.yml
+
+ifeq ($(JUDGE0_MOCK),1)
+CMD_DEV = $(CMD_DEV_MOCK)
+else
+CMD_DEV = $(CMD_DEV_BASE)
+endif
 
 JUDGE_DIR = judge0
 
@@ -19,9 +29,10 @@ YELLOW	= \033[33m
 CYAN	= \033[36m
 MAGENTA	= \033[35m
 
-.PHONY: help dev dev-d build-dev down-dev restart-dev logs-dev \
+.PHONY: help dev dev-d dev-mock judge-mock-status build-dev down-dev restart-dev logs-dev \
 	backend backend-d build-backend \
-        prod prod-d build-prod down-prod restart-prod logs-prod \
+        prod prod-d prod-ready build-prod down-prod restart-prod logs-prod \
+	judge-up judge-down judge-net cgroup-check \
 	down clean fclean docker-clean init-env test test-e2e lint build-local \
 	db-up migrate-dev migrate-deploy host-backend psql
 
@@ -45,6 +56,10 @@ init-env:
 	@if ! grep -q '^FRONTEND_URL=' .env; then \
 		printf 'FRONTEND_URL=http://localhost:5173\n' >> .env; \
 	fi
+# TODO: remove init-env target and add a pre-check for
+# .env file in all targets that require it. This will ensure that the
+# .env file is always present and up-to-date
+# before running any commands that depend on it.
 
 # database
 db-up: init-env
@@ -73,14 +88,35 @@ host-backend: db-up
 
 psql:
 	$(CMD_DEV) exec postgres sh -c 'psql -U "$$POSTGRES_USER" "$$POSTGRES_DB"'
+
+ifeq ($(JUDGE0_LOCAL),0)
+JUDGE0_TARGET = judge-net
+else
+JUDGE0_TARGET = judge-up
+endif
+
+prod prod-d prod-ready: $(JUDGE0_TARGET)
+
+ifeq ($(JUDGE0_MOCK),1)
+dev dev-d backend backend-d: judge-net
+else
+dev dev-d backend backend-d: $(JUDGE0_TARGET)
+endif
+
 # dev
-dev: init-env build-dev
+dev: build-dev
 	@echo "$(GREEN)Starting development environment (hot-reload enabled)…$(RESET)"
 	$(CMD_DEV) up -V postgres adminer backend frontend frontend-nginx
 
-dev-d: init-env build-dev
+dev-d: build-dev
 	@echo "$(GREEN)Starting development environment in detached mode…$(RESET)"
 	$(CMD_DEV) up -d -V postgres adminer backend frontend frontend-nginx
+
+dev-mock:
+	@$(MAKE) dev-d JUDGE0_MOCK=1
+
+judge-mock-status:
+	@$(CMD_DEV_MOCK) exec -T judge-mock python /app/mock_server.py --status="$$JUDGE0_MOCK_STATUS"
 
 build-dev: init-env
 	@echo "$(CYAN)Building dev images (target: dev)…$(RESET)"
@@ -96,12 +132,12 @@ logs-dev:
 	$(CMD_DEV) logs -f $(filter-out $@,$(MAKECMDGOALS))
 
 # postgres and backend and dependencies
-backend: init-env build-backend
+backend: build-backend
 	@echo "$(GREEN)Starting backend and dependency services…$(RESET)"
 	$(CMD_DEV) up backend
 
-backend-d: init-env build-backend
-	@echo "$(GREEN)Starting backend and dependency services in detached mode…$(RESET)"
+backend-d: build-backend
+	@echo "$(GREEN)Starting backend and dependency services in background…$(RESET)"
 	$(CMD_DEV) up -d backend
 
 build-backend: init-env
@@ -116,31 +152,41 @@ postgres-d: init-env
 	@echo "$(GREEN)Starting postgres in detached mode…$(RESET)"
 	$(CMD_DEV) up -d postgres
 
-judge-up: judge-net
-	@echo "$(CYAN)Starting Judge0…$(RESET)"
-	cd $(JUDGE_DIR) && docker compose up -d db redis
-	sleep 10
-	cd $(JUDGE_DIR) && docker compose up -d
+judge-up: init-env judge-net
+	@if [ -n "$$($(CMD_JUDGE) ps --status running -q server)" ] && \
+		[ -n "$$($(CMD_JUDGE) ps --status running -q workers)" ]; then \
+		echo "$(CYAN)Judge0 is already running…$(RESET)"; \
+	else \
+		$(CMD_JUDGE) up -d db redis server workers; \
+	fi
+
+cgroup-check:
+	./scripts/check-cgroup-v1.sh
 
 judge-net:
-	@docker network inspect judge_net >/dev/null 2>&1 || docker network create judge_net
+	@docker network inspect judge_net >/dev/null 2>&1 || \
+		docker network create judge_net >/dev/null || docker network inspect judge_net >/dev/null
 
 judge-down:
-	cd $(JUDGE_DIR) && docker compose down
+	$(CMD_JUDGE) down
 
-backend-full: judge-up backend-d
+backend-full: backend-d
 
 # prod
-prod: init-env build-prod
+prod: build-prod
 	@echo "$(MAGENTA)Starting production environment…$(RESET)"
-	$(CMD_PROD) up backend frontend
+	$(CMD_PROD) up backend frontend-nginx
 
-prod-d: init-env build-prod
+prod-d: build-prod
 	@echo "$(MAGENTA)Starting production environment in detached mode…$(RESET)"
-	$(CMD_PROD) up -d backend frontend
+	$(CMD_PROD) up -d backend frontend-nginx
+
+prod-ready: build-prod
+	@echo "$(CYAN)Waiting for a Judge0 worker verdict…$(RESET)"
+	$(CMD_PROD) run --rm --no-deps -T backend node dist/judge/check-readiness.js
 
 build-prod: init-env
-	@echo "$(CYAN)Building production images (target: prod)…$(RESET)"
+	@echo "$(CYAN)Building production images…$(RESET)"
 	$(CMD_PROD) build
 
 down-prod:
@@ -155,24 +201,24 @@ logs-prod:
 
 # cleanup
 down:
-	@echo "$(YELLOW)Stopping all project containers…$(RESET)"
+	@echo "$(YELLOW)Stopping all application project containers…$(RESET)"
 	$(CMD_DEV) down
 	$(CMD_PROD) down
 
 clean:
-	@echo "$(YELLOW)Stopping containers and removing volumes…$(RESET)"
+	@echo "$(YELLOW)Stopping application containers and removing volumes…$(RESET)"
 	$(CMD_DEV) down -v
 	$(CMD_PROD) down -v
 
 fclean: clean
-	@echo "$(YELLOW)Removing all project images…$(RESET)"
+	@echo "$(YELLOW)Removing application images and orphans…$(RESET)"
 	$(CMD_DEV) down -v --rmi local
 	$(CMD_PROD) down -v --rmi local
 
 docker-clean:
-	@echo "$(YELLOW)Removing all Compose containers, images, networks, and volumes (sudo)…$(RESET)"
-	sudo $(CMD_DEV) down --volumes --rmi all --remove-orphans
-	sudo $(CMD_PROD) down --volumes --rmi all --remove-orphans
+	@echo "$(YELLOW)Removing application Compose resources…$(RESET)"
+	$(CMD_DEV) down --volumes --rmi all --remove-orphans
+	$(CMD_PROD) down --volumes --rmi all --remove-orphans
 
 # tests
 test: init-env
@@ -203,6 +249,8 @@ help:
 	@echo "  $(BOLD)$(GREEN)[Development Environment]$(RESET)"
 	@echo "    $(BOLD)make dev$(RESET)          Start dev containers with live reload and HTTPS (attached logs)"
 	@echo "    $(BOLD)make dev-d$(RESET)        Start dev containers in detached mode with HTTPS"
+	@echo "    $(BOLD)make dev-mock$(RESET)     Start dev containers with the mock Judge0"
+	@echo "    $(BOLD)make judge-mock-status JUDGE0_MOCK_STATUS=…$(RESET)  Change the mock verdict live"
 	@echo "    $(BOLD)make logs-dev$(RESET)     Follow dev container logs"
 	@echo "    $(BOLD)make backend$(RESET)       Build and run backend with dependencies"
 	@echo "    $(BOLD)make backend-d$(RESET)     Run backend with dependencies in background"
