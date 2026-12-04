@@ -4,6 +4,10 @@ ENV_FILE		= .env
 JUDGE0_LOCAL	?= 1
 JUDGE0_MOCK		?= 0
 
+JUDGE_DIR		= judge0
+JUDGE_CONF		= $(JUDGE_DIR)/judge0.conf
+JUDGE_EXAMPLE	= $(JUDGE_DIR)/judge0.conf.example
+
 
 COMPOSE_BASE	= docker-compose.base.yml
 COMPOSE_DEV		= docker-compose.dev.yml
@@ -19,6 +23,8 @@ CMD_DEV = $(CMD_DEV_MOCK)
 else
 CMD_DEV = $(CMD_DEV_BASE)
 endif
+
+JUDGE_DIR = judge0
 
 RESET	= \033[0m
 BOLD	= \033[1m
@@ -167,6 +173,34 @@ judge-net:
 
 judge-down:
 	$(CMD_JUDGE) down
+
+judge-conf:
+	@if [ -f $(JUDGE_CONF) ]; then \
+		echo "$(YELLOW)$(JUDGE_CONF) already exists, skipping$(RESET)"; \
+	else \
+		cp $(JUDGE_EXAMPLE) $(JUDGE_CONF); \
+		redis_pw=$$(openssl rand -hex 32); \
+		pg_pw=$$(openssl rand -hex 32); \
+		token=$$(openssl rand -hex 32); \
+		sed -i "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$$redis_pw|" $(JUDGE_CONF); \
+		sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$$pg_pw|" $(JUDGE_CONF); \
+		sed -i "s|^AUTHN_TOKEN=.*|AUTHN_TOKEN=$$token|" $(JUDGE_CONF); \
+		echo "$(GREEN)Generated $(JUDGE_CONF)$(RESET)"; \
+	fi
+	@$(MAKE) --no-print-directory judge-sync-env
+
+judge-sync-env:
+	@token=$$(grep '^AUTHN_TOKEN=' $(JUDGE_CONF) | cut -d= -f2-); \
+	if grep -q '^JUDGE0_AUTH_TOKEN=' .env; then \
+		sed -i "s|^JUDGE0_AUTH_TOKEN=.*|JUDGE0_AUTH_TOKEN=$$token|" .env; \
+	else \
+		echo "JUDGE0_AUTH_TOKEN=$$token" >> .env; \
+	fi
+	@echo "$(GREEN)JUDGE0_AUTH_TOKEN synced in .env$(RESET)"
+
+judge-conf-reset:
+	rm -f $(JUDGE_CONF)
+	@$(MAKE) --no-print-directory judge-conf
 
 backend-full: backend-d
 
