@@ -65,6 +65,7 @@ model UserProfile {
   @@map("user_profile")
 }
 
+// NOTE : add refused
 enum FriendshipStatus {
   pending
   accepted
