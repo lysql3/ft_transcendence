@@ -26,7 +26,7 @@ export default function DashboardPage() {
   const { details, stats = emptyStats } = useProfileData(user?.id);
 
   return (
-    <ThemedBackground>
+    <ThemedBackground pattern="dashboard">
       <main className="mx-auto flex w-full max-w-page flex-col gap-stack p-gutter pb-20">
         <PlayerSummaryCard
           name={user?.username ?? "Player"}

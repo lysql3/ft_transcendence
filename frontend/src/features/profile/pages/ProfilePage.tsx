@@ -7,7 +7,6 @@ import { ProfileStatsGrid } from "../components/ProfileStatsGrid";
 import { useProfileData } from "../hooks/useProfileData";
 import { sampleMatchHistory } from "../lib/sampleMatchHistory";
 import type { ProfileStats } from "../types/profile";
-import backgroundImage from "@/assets/images/ProfileBackground.jpeg";
 import { ThemedBackground } from "@/components/ui/ThemedBackground";
 
 const emptyStats: ProfileStats = {
@@ -27,7 +26,7 @@ export default function ProfilePage() {
   const { details, stats = emptyStats } = useProfileData(user?.id);
 
   return (
-    <ThemedBackground image={backgroundImage}>
+    <ThemedBackground pattern="profile">
       <main className="mx-auto flex w-full max-w-page flex-col gap-stack p-gutter">
         <ProfileHeader
           name={user?.username || "Player"}

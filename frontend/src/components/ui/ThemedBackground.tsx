@@ -1,25 +1,22 @@
 import type { ReactNode } from "react";
-import arenaBackground from "@/assets/images/arena-background.jpeg";
 import { cn } from "@/lib/cn";
+import { PagePattern, type PagePatternName } from "@/styles/backgrounds/PagePattern";
 
 type ThemedBackgroundProps = {
   children: ReactNode;
-  image?: string;
+  pattern: PagePatternName;
   className?: string;
 };
 
 export function ThemedBackground({
   children,
-  image = arenaBackground,
+  pattern,
   className,
 }: ThemedBackgroundProps) {
   return (
     <div className={cn("relative isolate", className)}>
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-background">
-        <div
-          className="absolute inset-0 bg-accent bg-cover bg-center bg-blend-luminosity opacity-25"
-          style={{ backgroundImage: `url("${image}")` }}
-        />
+        <PagePattern pattern={pattern} />
       </div>
       {children}
     </div>
