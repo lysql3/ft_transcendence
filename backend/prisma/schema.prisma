@@ -204,14 +204,15 @@ model Invitation {
 }
 
 model Submission {
-  id          Int      @id @default(autoincrement())
-  matchId     Int?
-  userId      String
-  problemId   Int
-  languageId  Int
-  codeContent String
-  status      String   @db.VarChar(30)
-  createdAt   DateTime @default(now())
+  id            Int      @id @default(autoincrement())
+  matchId       Int?
+  userId        String
+  problemId     Int
+  languageId    Int
+  codeContent   String
+  verdictDetail String?
+  status        String   @db.VarChar(30)
+  createdAt     DateTime @default(now())
 
   match    Match?   @relation(fields: [matchId], references: [id])
   user     User     @relation(fields: [userId], references: [id])
