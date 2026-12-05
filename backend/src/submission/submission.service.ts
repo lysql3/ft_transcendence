@@ -57,11 +57,13 @@ export class SubmissionService {
 		problemId: number,
 	) {
 		let final: JudgeStatus = 'accepted';
+		let verdictDetail: string | null = null;
 
 		try {
 			const tests = await this.problems.loadAllTestCases(problemId);
 
-			for (const tc of tests) {
+			for (const [index, tc] of tests.entries()) {
+				const testNumber = `${index + 1}/${tests.length}`;
 				const r = await this.judge.execute({
 					sourceCode: code,
 					languageId: judgeLanguageId,
@@ -70,30 +72,66 @@ export class SubmissionService {
 
 				if (r.status !== 'accepted') {
 					final = r.status;
+					verdictDetail = this.buildRuntimeDetail(r, tc.isHidden);
+					this.logger.warn(
+						`Submission ${submissionId} test ${testNumber} -> ${r.judgeDescription} ` +
+							`(judge ${r.judgeStatusId}, time ${r.time}, mem ${r.memory})\n` +
+							`stderr: ${this.trunc(r.stderr)}\n` +
+							`compile: ${this.trunc(r.compileOutput)}`,
+					);
 					break;
 				}
+
 				if (!this.judge.matches(r.stdout, tc.expectedOutput)) {
 					final = 'wrong_answer';
-					break;
+					verdictDetail = tc.isHidden
+						? 'Wrong answer'
+						: `Wrong answer on test ${index + 1}`;
+						this.logger.warn(
+							`Submission ${submissionId} test ${testNumber} -> wrong answer\n` +
+								`expected: ${this.trunc(tc.expectedOutput)}\n` +
+								`actual:   ${this.trunc(r.stdout)}`,
+						);
+						break;
 				}
 			}
+
+			this.logger.log(`Submission ${submissionId} finished: ${final}`);
 		} catch (e) {
 			this.logger.error(`Judging submission ${submissionId} failed`, (e as Error).stack);
 			final = 'internal_error';
+			verdictDetail = (e as Error).message;
 		}
-
 		await this.prisma.submission.update({
 			where: { id: submissionId },
-			data: { status: final },
+			data: { status: final, verdictDetail },
 		});
 
-		this.notify(userId, { id: submissionId, status: final });
+		this.notify(userId, { id: submissionId, status: final, verdictDetail });
 	}
 
-	private notify(userId: string, payload: { id: number; status: string }) {
+	private buildRuntimeDetail(
+		r: { judgeDescription: string; stderr: string | null; compileOutput: string | null },
+		isHidden: boolean,
+	): string {
+		if (isHidden) return r.judgeDescription;
+
+		const output = (r.compileOutput || r.stderr || '').trim();
+		if (!output) return r.judgeDescription;
+
+		return `${r.judgeDescription}\n${this.trunc(output, 1000)}`;
+	}
+
+	private trunc(value: string | null | undefined, max = 500): string {
+		if (!value) return '-';
+		return value.length > max ? `${value.slice(0, max)}…` : value;
+	}
+	private notify(
+		userId: string,
+		payload: { id: number; status: string; verdictDetail: string | null },
+	) {
 		this.events.server.to(`user:${userId}`).emit('submission:updated', payload);
 	}
-
 	private async resolveJudgeLanguage(languageId: number): Promise<number> {
 		const language = await this.prisma.language.findUnique({ where: { id: languageId } });
 		if (!language) throw new BadRequestException(`Language ${languageId} not found`);

@@ -37,7 +37,7 @@ export const createAuth = (prisma: PrismaClient) =>
 	},
     secret: betterAuthSecret,
     baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
-    trustedOrigins: [process.env.FRONTEND_URL ?? 'http://localhost:5173'],
+    trustedOrigins: [process.env.FRONTEND_URL ?? 'http://localhost:5173', 'http://10.11.43.114:5173'],
 
     emailAndPassword: {
       enabled: true,
