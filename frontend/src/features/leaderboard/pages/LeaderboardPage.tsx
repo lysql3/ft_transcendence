@@ -1,11 +1,10 @@
 import { Trophy } from "lucide-react";
-import leaderboardBackground from "@/assets/images/LeaderBoardBackground.jpeg";
 import { ThemedBackground } from "@/components/ui/ThemedBackground";
 import LeaderboardTable from "../components/LeaderboardTable";
 
 export default function LeaderboardPage() {
   return (
-    <ThemedBackground image={leaderboardBackground}>
+    <ThemedBackground pattern="leaderboard">
       <main className="mx-auto flex w-full max-w-page flex-col gap-8 px-gutter py-8 sm:py-12">
         <header className="space-y-4 border-b border-border pb-8">
           <div className="flex items-center gap-3 text-accent">

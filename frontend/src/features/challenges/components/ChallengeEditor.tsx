@@ -7,37 +7,86 @@ import ChallengeOutput from "./ChallengeOutput";
 import { Button } from "@/components/ui/Button";
 import { Play, Send } from "lucide-react";
 import { ResizeHandle } from "@/components/ui/ResizeHandle";
-import type { Challenge, EditorLanguage } from "../types/challenge";
+import { useChallengeExecution } from "../hooks/useChallengeExecution";
+import type { Challenge } from "../types/challenge";
 
-const editorLanguages = {
-  javascript: { label: "JavaScript", filename: "solution.js" },
-  typescript: { label: "TypeScript", filename: "solution.ts" },
-};
+type AvailableLanguage = { id: number; name: string };
 
 type ChallengeEditorProps = { challenge: Challenge };
 
 export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
-  const [language, setLanguage] = useState<EditorLanguage>("javascript");
+  const [languages, setLanguages] = useState<AvailableLanguage[]>([]);
+  const [language, setLanguage] = useState<string>();
+  const [languageError, setLanguageError] = useState("");
+  const [languageRequest, setLanguageRequest] = useState(0);
   const [outputHeight, setOutputHeight] = useState(160);
   const editorAreaRef = useRef<HTMLDivElement>(null);
   const [maxOutputHeight, setMaxOutputHeight] = useState(160);
-  const [drafts, setDrafts] = useState<Record<EditorLanguage, string>>(() => ({
-    javascript:
-      challenge.starterCode?.javascript ?? "// Write your solution here.\n",
-    typescript:
-      challenge.starterCode?.typescript ?? "// Write your solution here.\n",
-  }));
-  const [isRunning, setIsRunning] = useState(false);
-  const [runOutput, setRunOutput] = useState("");
-
-  const code = drafts[language];
+  const [drafts, setDrafts] = useState(challenge.starterCode ?? {});
+  const selectedLanguage = languages.find(({ name }) => name === language);
+  const code =
+    language && Object.hasOwn(drafts, language) ? (drafts[language] ?? "") : "";
+  const {
+    actionsDisabled,
+    customInput,
+    setCustomInput,
+    isRunning,
+    isSubmitting,
+    runOutput,
+    handleRun,
+    handleSubmit,
+  } = useChallengeExecution({
+    problemId: challenge.id,
+    visibleTestCases: challenge.visibleTestCases,
+    languageId: selectedLanguage?.id,
+    code,
+  });
 
   function updateCurrentDraft(value: string) {
-    setDrafts((current) => ({
-      ...current,
-      [language]: value,
-    }));
+    if (language) {
+      setDrafts((current) => ({ ...current, [language]: value }));
+    }
   }
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadLanguages() {
+      try {
+        const response = await fetch("/api/language", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(
+            `Could not load the language list (${response.status}).`,
+          );
+        }
+
+        const records: AvailableLanguage[] = await response.json();
+
+        if (controller.signal.aborted) return;
+        if (records.length === 0) {
+          setLanguageError("No languages are available from the server.");
+          return;
+        }
+
+        setLanguages(records);
+        setLanguage(records[0].name);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setLanguageError(
+            error instanceof Error
+              ? error.message
+              : "Could not load languages.",
+          );
+        }
+      }
+    }
+
+    void loadLanguages();
+    return () => controller.abort();
+  }, [languageRequest]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -66,69 +115,6 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
     return () => observer.disconnect();
   }, [outputHeight]);
 
-  async function handleRun() {
-    if (isRunning || !code.trim()) return;
-    const testCases = challenge.visibleTestCases;
-
-    if (testCases.length === 0) {
-      setRunOutput("This challenge has no visible test cases.");
-      return;
-    }
-    
-    setIsRunning(true);
-    setRunOutput("Running code...");
-
-    try {
-      const languageResponse = await fetch("/api/language", {
-        credentials: "include",
-      });
-
-      if (!languageResponse.ok)
-        throw new Error(
-          `Could not load the language list (${languageResponse.status}).`,
-        );
-
-      const languages: { id: number; name: string }[] =
-        await languageResponse.json();
-      const selectedLanguage = languages.find(({ name }) => name === language);
-
-      if (!selectedLanguage) {
-        throw new Error(
-          `${editorLanguages[language].label} is unavailable on the server.`,
-        );
-      }
-
-      const response = await fetch("/api/run", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ languageId: selectedLanguage.id, code }),
-      });
-
-      if (!response.ok)
-        throw new Error(`Run request failed (${response.status}).`);
-
-      const result: {
-        status: string;
-        stdout?: string;
-        stderr?: string;
-        compileOutput?: string;
-      } = await response.json();
-      const details = [
-        result.stdout,
-        result.stderr,
-        result.compileOutput,
-      ].filter(Boolean);
-      setRunOutput([`Status: ${result.status}`, ...details].join("\n"));
-    } catch (error) {
-      setRunOutput(
-        error instanceof Error ? error.message : "Unable to run code.",
-      );
-    } finally {
-      setIsRunning(false);
-    }
-  }
-
   return (
     <Card
       variant="solid"
@@ -136,69 +122,104 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
       className="flex h-[85dvh] min-h-[32rem] min-w-0 flex-col overflow-hidden"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <span className="text-sm text-foreground">
-          {editorLanguages[language].filename}
-        </span>
+        <span className="text-sm text-foreground">Solution</span>
 
         <select
           aria-label="Editor language"
-          value={language}
-          onChange={(event) => {
-            const value = event.target.value;
-
-            if (value === "javascript" || value === "typescript") {
-              setLanguage(value);
-            }
-          }}
+          value={language ?? ""}
+          disabled={!language || isRunning || isSubmitting}
+          onChange={(event) => setLanguage(event.target.value)}
           className="w-auto cursor-pointer rounded-ui border border-border bg-card px-3 py-1.5 text-xs text-foreground"
         >
-          {Object.entries(editorLanguages).map(([value, config]) => (
-            <option key={value} value={value}>
-              {config.label}
+          {!language && (
+            <option value="">
+              {languageError ? "Languages unavailable" : "Loading languages…"}
+            </option>
+          )}
+          {languages.map(({ id, name }) => (
+            <option key={id} value={name}>
+              {name}
             </option>
           ))}
         </select>
       </header>
 
       <div ref={editorAreaRef} className="min-h-0 flex-1">
-        <Editor
-          height="100%"
-          path={`challenge-${challenge.id}/${editorLanguages[language].filename}`}
-          language={language}
-          theme="codearena"
-          beforeMount={applyEditorTheme}
-          value={code}
-          onChange={(value) => updateCurrentDraft(value ?? "")}
-          loading={<Spinner label="Loading code editor" />}
-          options={{
-            automaticLayout: true,
-            minimap: { enabled: false },
-            fontSize: 14,
-            fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-            accessibilitySupport: "auto",
-            ariaLabel: `${challenge.title} solution editor`,
-            tabSize: 2,
-            scrollBeyondLastLine: false,
-          }}
-        />
+        {languageError ? (
+          <div className="flex h-full flex-col items-center justify-center gap-inline p-4">
+            <p role="alert" className="text-sm text-destructive">
+              {languageError}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setLanguageError("");
+                setLanguageRequest((request) => request + 1);
+              }}
+            >
+              Retry
+            </Button>
+          </div>
+        ) : language ? (
+          <Editor
+            height="100%"
+            path={`challenge-${challenge.id}/${language}`}
+            language={language}
+            theme="codearena"
+            beforeMount={applyEditorTheme}
+            value={code}
+            onChange={(value) => updateCurrentDraft(value ?? "")}
+            loading={<Spinner label="Loading code editor" />}
+            options={{
+              automaticLayout: true,
+              minimap: { enabled: false },
+              fontSize: 14,
+              fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+              ariaLabel: `${challenge.title} solution editor`,
+              tabSize: 2,
+              scrollBeyondLastLine: false,
+            }}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <Spinner label="Loading editor languages" />
+          </div>
+        )}
       </div>
       <div
         role="group"
         aria-label="Code actions"
         className="flex shrink-0 flex-wrap items-center justify-end gap-inline border-t border-border bg-card px-4 py-3"
       >
+        <textarea
+          aria-label="Custom input"
+          placeholder="Default: visible test cases"
+          value={customInput}
+          onChange={(event) => setCustomInput(event.target.value)}
+          disabled={isRunning}
+          maxLength={10000}
+          rows={2}
+          className="min-w-0 basis-full resize-y rounded-ui border border-input bg-background px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground sm:flex-1 sm:basis-48"
+        />
         <Button
           variant="outline"
           size="sm"
           onClick={handleRun}
           loading={isRunning}
-          disabled={!code.trim()}
+          disabled={actionsDisabled}
         >
           <Play aria-hidden="true" className="size-4" />
           Run code
         </Button>
 
-        <Button variant="solid" size="sm">
+        <Button
+          variant="solid"
+          size="sm"
+          onClick={handleSubmit}
+          loading={isSubmitting}
+          disabled={actionsDisabled}
+        >
           <Send aria-hidden="true" className="size-4" />
           Submit
         </Button>
