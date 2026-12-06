@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 
 const publicUser = {
   id: true,
@@ -17,7 +18,10 @@ const publicUser = {
 
 @Injectable()
 export class FriendsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+	private readonly prisma: PrismaService,
+	private readonly notifications: NotificationsService,
+  ) {}
 
   async listFriends(userId: string) {
     const rows = await this.prisma.friendship.findMany({
@@ -56,35 +60,42 @@ export class FriendsService {
   }
 
   async sendRequest(userId: string, username: string) {
-    const target = await this.prisma.user.findUnique({
-      where: { username },
-      select: { id: true },
-    });
-    if (!target) throw new NotFoundException(`User "${username}" not found`);
-    if (target.id === userId) throw new BadRequestException('You cannot add yourself');
+	  const target = await this.prisma.user.findUnique({
+		  where: { username },
+		  select: { id: true },
+	  });
+	  if (!target) throw new NotFoundException(`User "${username}" not found`);
+	  if (target.id === userId) throw new BadRequestException('You cannot add yourself');
 
-    const existing = await this.prisma.friendship.findFirst({
-      where: {
-        OR: [
-          { requesterId: userId, addresseeId: target.id },
-          { requesterId: target.id, addresseeId: userId },
-        ],
-      },
-    });
+	  const existing = await this.prisma.friendship.findFirst({
+		  where: {
+			  OR: [
+				  { requesterId: userId, addresseeId: target.id },
+				  { requesterId: target.id, addresseeId: userId },
+			  ],
+		  },
+	  });
 
-    if (existing?.status === 'accepted') {
-      throw new ConflictException('You are already friends');
-    }
-    if (existing?.requesterId === userId) {
-      throw new ConflictException('Friend request already sent');
-    }
-    if (existing) {
-      throw new ConflictException('This user already sent you a request, accept it instead');
-    }
+	  if (existing?.status === 'accepted') {
+		  throw new ConflictException('You are already friends');
+	  }
+	  if (existing?.requesterId === userId) {
+		  throw new ConflictException('Friend request already sent');
+	  }
+	  if (existing) {
+		  throw new ConflictException('This user already sent you a request, accept it instead');
+	  }
 
-    return this.prisma.friendship.create({
-      data: { requesterId: userId, addresseeId: target.id },
-    });
+	  const friendship = await this.prisma.friendship.create({
+		  data: { requesterId: userId, addresseeId: target.id },
+	  });
+
+	  await this.notifications.notify(target.id, 'friend_request', {
+		  friendshipId: friendship.id,
+		  fromUserId: userId,
+	  });
+
+	  return friendship;
   }
 
   async accept(userId: string, id: number) {
@@ -98,10 +109,17 @@ export class FriendsService {
       throw new ConflictException('Already accepted');
     }
 
-    return this.prisma.friendship.update({
-      where: { id },
-      data: { status: 'accepted' },
-    });
+	const updated = await this.prisma.friendship.update({
+		where: { id },
+		data: { status: 'accepted' },
+	});
+
+	await this.notifications.notify(friendship.requesterId, 'friend_accepted', {
+		friendshipId: updated.id,
+		byUserId: userId,
+	});
+
+    return updated;
   }
 
   async remove(userId: string, id: number) {
