@@ -21,6 +21,8 @@ import { APP_GUARD } from '@nestjs/core';
 import { UserThrottlerGuard } from './common/user-throttler.guard.js';
 import { FriendsModule } from './friends/friends.module.js';
 import { ChatModule } from './chat/chat.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 
 @Module({
 	imports: [
@@ -35,6 +37,8 @@ import { ChatModule } from './chat/chat.module.js';
 			inject: [PrismaService],
 			useFactory: (prisma: PrismaService) => ({ auth: createAuth(prisma) }),
 		}),
+			NotificationsModule,
+			RealtimeModule,
 			ChatModule,
 			FriendsModule,
 			ProblemModule,

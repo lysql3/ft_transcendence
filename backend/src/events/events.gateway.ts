@@ -15,6 +15,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { createAuth } from '../auth.js';
 import { ChatService } from '../chat/chat.service.js';
 import { SendMessageDto } from '../chat/dto/send-message.dto.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 
 type Auth = ReturnType<typeof createAuth>;
 
@@ -36,9 +37,11 @@ export class EventsGateway
 	constructor(
 		@Inject('AUTH') private readonly auth: Auth,
 		private readonly chat: ChatService,
+		private readonly realtime: RealtimeService,
 	) {}
 
-	afterInit() {
+	afterInit(server: Server) {
+		this.realtime.server = server;
 		this.logger.log('EventsGateway initialized');
 	}
 
