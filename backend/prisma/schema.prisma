@@ -284,27 +284,3 @@ model Notification {
   @@index([userId, readAt, createdAt])
   @@map("notification")
 }
-
-
-enum NotificationType {
-  friend_request
-  friend_accepted
-  room_invite
-  match_finished
-  submission_done
-  message_received
-}
-
-model Notification {
-  id        Int              @id @default(autoincrement())
-  userId    String
-  type      NotificationType
-  payload   Json
-  readAt    DateTime?
-  createdAt DateTime         @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, readAt, createdAt])
-  @@map("notification")
-}
