@@ -9,43 +9,41 @@ export class AnalyticsService {
     const solvedProblems = await this.prisma.problem.findMany({
       where: {
         submissions: {
-          some: {
-            userId,
-            status: 'accepted',
-          },
+          some: { userId, status: 'accepted' },
         },
       },
       select: { id: true },
       orderBy: { id: 'asc' },
     });
 
-    const solvedProblemIds = solvedProblems.map(problem => problem.id);
+    const solvedProblemIds = solvedProblems.map((problem) => problem.id);
 
     const acceptedSubmissions = await this.prisma.submission.findMany({
-      where: {
-        userId,
-        status: 'accepted',
-      },
+      where: { userId, status: 'accepted' },
       select: { createdAt: true },
       orderBy: { createdAt: 'desc' },
     });
+
     // ------------------------
     const solvedDays = new Set(
-      acceptedSubmissions.map(submission =>
+      acceptedSubmissions.map((submission) =>
         submission.createdAt.toISOString().slice(0, 10),
       ),
     );
+
     // ------------------------
     let currentStreak = 0;
     const day = new Date();
 
-    if (!solvedDays.has(day.toISOString().slice(0, 10)))
+    if (!solvedDays.has(day.toISOString().slice(0, 10))) {
       day.setUTCDate(day.getUTCDate() - 1);
+    }
 
     while (solvedDays.has(day.toISOString().slice(0, 10))) {
       currentStreak++;
       day.setUTCDate(day.getUTCDate() - 1);
     }
+
     // ------------------------
     const profile = await this.prisma.userProfile.findUnique({
       where: { userId },
@@ -57,41 +55,35 @@ export class AnalyticsService {
     }
 
     const higherRankedPlayers = await this.prisma.userProfile.count({
-      where: {
-        elo: { gt: profile.elo },
-      },
+      where: { elo: { gt: profile.elo } },
     });
 
     const rank = higherRankedPlayers + 1;
+
     // ------------------------
-    const wins = await this.prisma.match.count({
-      where: {
-        winnerId: userId,
-      },
+    const wins = await this.prisma.room.count({
+      where: { winnerId: userId },
     });
+
     // ------------------------
-    const recentMatches = await this.prisma.match.findMany({
+    const recentRooms = await this.prisma.room.findMany({
       where: {
-        OR: [
-          { player1Id: userId },
-          { player2Id: userId },
-        ],
-        winnerId: { not: null },
+        members: { some: { userId } },
+        status: 'finished',
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { endsAt: 'desc' },
       take: 4,
       select: {
         id: true,
+        endsAt: true,
         createdAt: true,
         winnerId: true,
         problem: {
-          select: {
-            title: true,
-            difficulty: true,
-          },
+          select: { title: true, difficulty: true },
         },
       },
     });
+
     // ------------------------
     const difficultyNames: Record<string, string> = {
       easy: 'Easy',
@@ -99,25 +91,22 @@ export class AnalyticsService {
       hard: 'Hard',
     };
 
-    const matchHistory = recentMatches.map(match => ({
-      id: match.id,
-      puzzle: match.problem.title,
-      date: match.createdAt.toISOString().slice(0, 10),
+    const matchHistory = recentRooms.map((room) => ({
+      id: room.id,
+      puzzle: room.problem.title,
+      date: (room.endsAt ?? room.createdAt).toISOString().slice(0, 10),
       difficulty:
-        difficultyNames[match.problem.difficulty] ?? match.problem.difficulty,
-      result: match.winnerId === userId ? 'Win' : 'Loss',
+        difficultyNames[room.problem.difficulty] ?? room.problem.difficulty,
+      result: room.winnerId === userId ? 'Win' : 'Loss',
       xpGained: null,
     }));
+
     // ------------------------
-    const totalXp = solvedProblemIds.length * 100; // TODO: multiplied by difficulty of each problem
-    // ------------------------
+    const totalXp = solvedProblemIds.length * 100;
     const xpToNextLevel = 500;
     const level = Math.floor(totalXp / xpToNextLevel) + 1;
     const xp = totalXp % xpToNextLevel;
-    // ------------------------
-    // ------------------------
-    // ------------------------
-    // ------------------------
+
     return {
       challengesSolved: solvedProblemIds.length,
       solvedProblemIds,

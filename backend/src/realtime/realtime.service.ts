@@ -8,4 +8,8 @@ export class RealtimeService {
 	emitToUser(userId: string, event: string, payload: unknown) {
 		this.server?.to(`user:${userId}`).emit(event, payload);
 	}
+
+	removeUserFromRoom(userId: string, roomId: number) {
+		this.server?.in(`user:${userId}`).socketsLeave(`room:${roomId}`);
+	}
 }

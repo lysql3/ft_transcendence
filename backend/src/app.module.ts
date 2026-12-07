@@ -23,6 +23,7 @@ import { FriendsModule } from './friends/friends.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { RoomModule } from './room/room.module.js';
 
 @Module({
 	imports: [
@@ -41,16 +42,17 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 			RealtimeModule,
 			ChatModule,
 			FriendsModule,
+			RoomModule,
 			ProblemModule,
 			LanguageModule,
 			JudgeModule,
 			AnalyticsModule,
 			SubmissionModule,
 			RunModule,
-
 	],
 	controllers: [AppController],
-	providers: [AppService,
+	providers: [
+		AppService,
 		{ provide: APP_GUARD, useClass: UserThrottlerGuard },
 	],
 })
