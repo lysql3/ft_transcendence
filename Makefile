@@ -34,7 +34,7 @@ CYAN	= \033[36m
 MAGENTA	= \033[35m
 
 .PHONY: help dev dev-d dev-mock judge-mock-status build-dev down-dev restart-dev logs-dev \
-	backend backend-d build-backend \
+	backend backend-d build-backend restart-backend \
         prod prod-d prod-ready build-prod down-prod restart-prod logs-prod \
 	judge-up judge-down judge-net cgroup-check \
 	down clean fclean docker-clean init-env test test-e2e lint build-local \
@@ -85,7 +85,7 @@ generate:
 	$(LOAD_ENV) && cd backend && npm run prisma:generate
 
 restart-backend:
-	$(CMD_DEV) restart backend
+	$(CMD_DEV) up -d --no-deps --force-recreate backend
 
 host-backend: db-up
 	$(LOAD_ENV) && cd backend && npm run prisma:generate && npm run start:dev

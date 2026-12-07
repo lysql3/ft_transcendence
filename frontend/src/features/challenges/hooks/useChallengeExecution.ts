@@ -1,6 +1,72 @@
 import { useEffect, useRef, useState } from "react";
 import type { Challenge } from "../types/challenge";
 
+import { getSocket } from "../../../lib/socket";
+
+async function fetchStatus(id: number, signal: AbortSignal) {
+  const response = await fetch(`/api/submission/${id}`, {
+    credentials: "include",
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Could not load the verdict (HTTP ${response.status}).`);
+  }
+  const result: { status: string } = await response.json();
+  return result.status;
+}
+
+function waitForVerdict(id: number, signal: AbortSignal): Promise<string> {
+  const socket = getSocket();
+
+  return new Promise<string>((resolve, reject) => {
+    let settled = false;
+
+    const finish = (action: () => void) => {
+      if (settled) return;
+      settled = true;
+      socket.off("submission:updated", onUpdate);
+      signal.removeEventListener("abort", onAbort);
+      window.clearTimeout(timer);
+      action();
+    };
+
+    const onUpdate = (data: { id: number; status: string }) => {
+      if (data.id === id && data.status !== "pending") {
+        finish(() => resolve(data.status));
+      }
+    };
+
+    const onAbort = () => {
+      finish(() => reject(new DOMException("Aborted", "AbortError")));
+    };
+
+    const timer = window.setTimeout(() => {
+      finish(() => reject(new DOMException("Timed out", "TimeoutError")));
+    }, 120_000);
+
+    socket.on("submission:updated", onUpdate);
+    signal.addEventListener("abort", onAbort);
+
+    fetchStatus(id, signal)
+      .then((status) => {
+        if (status !== "pending") finish(() => resolve(status));
+      })
+      .catch((error) => finish(() => reject(error)));
+  });
+}
+
+async function pollVerdict(id: number, signal: AbortSignal): Promise<string> {
+  const pollSignal = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
+  let status = "pending";
+
+  while (status === "pending") {
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 1_000));
+    pollSignal.throwIfAborted();
+    status = await fetchStatus(id, pollSignal);
+  }
+  return status;
+}
+
 type ChallengeExecutionOptions = {
   problemId: number;
   visibleTestCases: Challenge["visibleTestCases"];
@@ -48,7 +114,9 @@ export function useChallengeExecution({
 
     setIsRunning(true);
     setRunOutput(
-      hasCustomInput ? "Running custom input..." : "Running visible test cases...",
+      hasCustomInput
+        ? "Running custom input..."
+        : "Running visible test cases...",
     );
 
     try {
@@ -139,7 +207,7 @@ export function useChallengeExecution({
     return () => submissionRequestRef.current?.abort();
   }, []);
 
-  async function handleSubmit() {
+  async function handleSubmit(): Promise<boolean | undefined> {
     if (actionsDisabled || submissionRequestRef.current) return;
 
     const controller = new AbortController();
@@ -170,33 +238,17 @@ export function useChallengeExecution({
       let status = submission.status;
 
       if (controller.signal.aborted) return;
-      const statusSignal = AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(120_000),
-      ]);
-
       if (status === "pending") {
         setRunOutput(`Submission #${submissionId}: Judging…`);
+        status = getSocket().connected
+          ? await waitForVerdict(submissionId, controller.signal)
+          : await pollVerdict(submissionId, controller.signal);
       }
-
-      while (status === "pending") {
-        await new Promise<void>((resolve) => window.setTimeout(resolve, 1_000));
-        statusSignal.throwIfAborted();
-
-        const statusResponse = await fetch(`/api/submission/${submissionId}`, {
-          credentials: "include",
-          signal: statusSignal,
-        });
-        if (!statusResponse.ok) {
-          throw new Error(`Could not load the verdict (HTTP ${statusResponse.status}).`);
-        }
-
-        const result: { status: string } = await statusResponse.json();
-        status = result.status;
-      }
-
       if (!controller.signal.aborted) {
-        setRunOutput(`Submission #${submissionId}: ${status.replaceAll("_", " ")}`);
+        setRunOutput(
+          `Submission #${submissionId}: ${status.replaceAll("_", " ")}`,
+        );
+        return status === "accepted";
       }
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -204,8 +256,14 @@ export function useChallengeExecution({
       const message =
         error instanceof Error && error.name === "TimeoutError"
           ? "The verdict is still unavailable after two minutes."
-          : error instanceof Error ? error.message : "Unable to submit code.";
-      setRunOutput(submissionId === undefined ? message : `Submission #${submissionId}: ${message}`);
+          : error instanceof Error
+            ? error.message
+            : "Unable to submit code.";
+      setRunOutput(
+        submissionId === undefined
+          ? message
+          : `Submission #${submissionId}: ${message}`,
+      );
     } finally {
       submissionRequestRef.current = null;
       if (!controller.signal.aborted) {

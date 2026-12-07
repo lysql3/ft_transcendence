@@ -33,6 +33,9 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-generate-a-long-random-value}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-}
+      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-ft_transcendence}
       DATABASE_URL: ${DATABASE_URL:-postgresql://transcendence:devpassword@postgres:5432/transcendence}
       JUDGE0_URL: ${JUDGE0_URL:-http://judge0:2358}
       JUDGE0_AUTH_TOKEN: ${JUDGE0_AUTH_TOKEN:-judge0-dev-token}
