@@ -42,6 +42,21 @@ services:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     command: npm run prisma:migrate:deploy
 
+  # seeding-problems---------------------------
+  problem-seed:
+    image: curlimages/curl:8.17.0
+    restart: "no"
+    entrypoint: ["/bin/sh", "/seed-problems.sh"]
+    command: ["http://backend:3000/api/problem", "/problem-seeds"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - ./scripts/seed-problems.sh:/seed-problems.sh:ro
+      - ./scripts/problem-seeds:/problem-seeds:ro
+    networks:
+      - ft_tra_networks
+  # ---------------------------------------end
   frontend:
     build:
       context: ./frontend
@@ -49,8 +64,11 @@ services:
     init: true
     restart: "no"
     depends_on:
-      backend:
-        condition: service_healthy
+      problem-seed:
+        condition: service_completed_successfully
+    # depends_on:
+    #   backend:
+    #     condition: service_healthy
     environment:
       - NODE_ENV=development
       - BACKEND_URL=http://backend:3000

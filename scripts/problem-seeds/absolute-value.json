@@ -1,0 +1,19 @@
+{
+  "title": "Absolute Value",
+  "slug": "absolute-value",
+  "difficulty": "easy",
+  "tags": ["math"],
+  "description": "## Input\n\nRead one integer between -1000 and 1000.\n\n## Output\n\nPrint its absolute value.",
+  "testCases": [
+    {
+      "input": "-7\n",
+      "expectedOutput": "7\n",
+      "isHidden": false
+    },
+    {
+      "input": "0\n",
+      "expectedOutput": "0\n",
+      "isHidden": true
+    }
+  ]
+}
