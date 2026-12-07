@@ -23,7 +23,7 @@ Better Auth uses an HTTP-only session cookie. The browser should use the existin
 | `PATCH` | `/api/users/me` | Update the signed-in user's name | `{ "name": "New name" }`; requires session cookie |
 | `DELETE` | `/api/users/me` | Delete the signed-in user's account | Requires session cookie |
 
-The signup form currently sends `name` and `username` from its username field. The username plugin enforces a length of 3 to 20 characters. Email/password signup and signin are currently submitted as JSON with `credentials: "include"`; successful submission is followed by a session refetch.
+The signup form sends `name` and `username` from its username field. The username plugin enforces a length of 3 to 20 characters. After successful password sign-in, signup, or GitHub sign-in, complete the email challenge before refetching the session.
 
 `authClient.signIn.social()` handles the social redirect. For GitHub, the GitHub OAuth App's **Authorization callback URL** must be the backend callback, not the frontend `callbackURL`:
 
@@ -52,6 +52,83 @@ The `GET /api/users/me` response has this shape:
 
 `profile` can be `null` if the account has no profile row. `PATCH /api/users/me` updates only `name`; although its response includes the profile relation, this route does not update profile fields. Unauthenticated requests to the user endpoints return `401 Unauthorized`.
 
+## Mandatory email two-factor authentication
+
+### Backend setup
+
+New password sign-ins, email signups, and GitHub sign-ins all require a six-digit code sent to the account's email address. Better Auth issues the authenticated session after code verification. The pending sign-in uses a signed, HTTP-only cookie and a record in the existing `verification` table. Existing sessions remain valid until they expire or the user signs out.
+
+| Backend variable | Value |
+| --- | --- |
+| `BREVO_API_KEY` | Required for sign-in. Generate a REST API key in Brevo under **Settings → SMTP & API → API Keys & MCP**. |
+| `BREVO_SENDER_EMAIL` | Required for sign-in. Use a verified sender address on a domain authenticated in Brevo. |
+| `BREVO_SENDER_NAME` | Optional. Defaults to `ft_transcendence`. |
+| `BETTER_AUTH_SECRET` | Existing server secret. Use the same stable value across backend instances. |
+| `BETTER_AUTH_URL`, `FRONTEND_URL` | Set the public auth origin and the frontend origin. GitHub returns to `<FRONTEND_URL>/two-factor` after the OAuth callback. |
+
+Set these values in the ignored repository `.env` for Compose or in the backend service environment for deployment. The backend needs outbound HTTPS access to `api.brevo.com`. The browser only needs the existing cookie-based API connection. If Brevo is unconfigured or rejects the email, the send endpoint returns 503 and the user stays signed out.
+
+After editing `.env`, run `make restart-backend` to recreate the development backend with the new values. A `401 INVALID_EMAIL_OR_PASSWORD` from `/api/auth/sign-in/email` means Better Auth rejected the credentials before creating the challenge. Use an email and password registered in the database for the active stack.
+
+### Frontend flow with the Better Auth client
+
+1. Add a guest route at `/two-factor`.
+2. In `frontend/src/features/auth/hooks/useEmailAuthSubmit.ts`, check for `twoFactorRedirect: true` after the existing HTTP error handling for sign-in and signup. Navigate to `/two-factor` and return before the existing session refetch and dashboard navigation. The response is `{ "twoFactorRedirect": true, "twoFactorMethods": ["otp"] }`. Use the same check if you switch the forms to `authClient.signIn.email` and `authClient.signUp.email`.
+3. Keep using `authClient.signIn.social({ provider: "github", callbackURL })`. After a successful GitHub callback, the backend redirects the browser to `/two-factor` with the pending cookie.
+4. On the verification page, send the code once when starting the challenge, or present a **Send code** button. Wire **Resend** to the same endpoint. Keep the code as a string so leading zeroes survive.
+5. After verification succeeds, refetch `authClient.useSession()` and navigate to the dashboard. The existing protected route can send GitHub users who need a username to `/choose-username`.
+
+```ts
+// In the existing sign-in and signup submit handler, after the HTTP error check.
+if (
+  result &&
+  typeof result === "object" &&
+  "twoFactorRedirect" in result &&
+  result.twoFactorRedirect === true
+) {
+  navigate("/two-factor", { replace: true });
+  return;
+}
+```
+
+Use the existing Better Auth React client and its `$fetch` for the two server endpoints. Paths passed to `$fetch` are relative to `/api/auth`.
+
+```ts
+// Call from the Send or Resend handler.
+const { error: sendError } = await authClient.$fetch<{ status: true }>(
+  "/two-factor/send-otp",
+  { method: "POST", body: {}, credentials: "include" },
+);
+
+// Call from the code form.
+const { error: verificationError } = await authClient.$fetch<{ status: true }>(
+  "/two-factor/verify-otp",
+  { method: "POST", body: { code }, credentials: "include" },
+);
+
+if (!verificationError) {
+  await refetch(); // from authClient.useSession()
+  navigate("/dashboard", { replace: true });
+}
+```
+
+| Method | Endpoint | Request |
+| --- | --- | --- |
+| `POST` | `/api/auth/two-factor/send-otp` | `{}` with the pending cookie. |
+| `POST` | `/api/auth/two-factor/verify-otp` | `{ "code": "012345" }` with the pending cookie. |
+
+Both endpoints return `{ "status": true }` on success. The browser must include credentials in each request. The sign-in challenge expires after ten minutes. Each code lasts up to five minutes, and a successful resend replaces it. Allow 30 seconds between sends and disable concurrent submissions. A challenge allows five incorrect codes total, including across resends.
+
+| Error | Frontend handling |
+| --- | --- |
+| `INVALID_CODE` | Show the input error and allow another attempt. |
+| `OTP_HAS_EXPIRED` | Offer to send a new code. |
+| `INVALID_TWO_FACTOR_COOKIE` or `TWO_FACTOR_ATTEMPTS_EXCEEDED` | Return to login and start a new sign-in. |
+| `TWO_FACTOR_RESEND_TOO_SOON` | Wait for the `Retry-After` header before enabling resend. |
+| `TWO_FACTOR_CHALLENGE_CHANGED` | Retry the action after the other request finishes. |
+| `EMAIL_OTP_DELIVERY_UNAVAILABLE` (503) | Show the delivery error and allow a retry after the resend cooldown. |
+| Other HTTP `429` | Ask the user to wait before retrying. |
+
 ## Password Recovery: Not Wired Yet
 
 The forgot-password and reset-password pages are present, but their submit handlers are placeholders. The backend does not configure a reset-email sender, so do not treat recovery as ready for frontend integration. Better Auth's documented endpoints, once the backend configures `emailAndPassword.sendResetPassword` and email delivery, are:
@@ -73,3 +150,6 @@ The current `.env.example` contains a GitHub client secret temporarily for teamm
 - [Email and password authentication](https://www.better-auth.com/docs/authentication/email-password)
 - [OAuth and social sign-in](https://www.better-auth.com/docs/concepts/oauth)
 - [Better Auth API concepts](https://www.better-auth.com/docs/concepts/api)
+- [Better Auth plugin endpoints and hooks](https://better-auth.com/docs/concepts/plugins)
+- [Brevo API key setup](https://developers.brevo.com/docs/api-key-authentication)
+- [Brevo transactional email API](https://developers.brevo.com/reference/send-transac-email)
