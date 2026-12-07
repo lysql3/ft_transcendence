@@ -6,11 +6,11 @@ import type { ProfileStats } from "../types/profile";
 type StatItem = {
   icon: LucideIcon;
   title: string;
-  value: number;
+  value?: number;
   unit: string;
 };
 
-const getStatItems = (stats: ProfileStats): StatItem[] => [
+const getStatItems = (stats: Partial<ProfileStats>): StatItem[] => [
   {
     icon: Code,
     title: "CHALLENGES SOLVED",
@@ -27,7 +27,7 @@ const getStatItems = (stats: ProfileStats): StatItem[] => [
   { icon: Trophy, title: "MATCH WINS", value: stats.wins, unit: "Wins" },
 ];
 
-function StatCard({ icon: Icon, title, value, unit }: StatItem) {
+function StatCard({ icon: Icon, title, value, unit }: StatItem & { value: number }) {
   return (
     <Card variant="gradient" padding="sm">
       <div className="mb-3 flex items-center gap-2">
@@ -48,16 +48,16 @@ function StatCard({ icon: Icon, title, value, unit }: StatItem) {
   );
 }
 
-export function ProfileStatsGrid({ stats }: { stats: ProfileStats }) {
+export function ProfileStatsGrid({ stats }: { stats: Partial<ProfileStats> }) {
   return (
     <section aria-labelledby="player-stats-title">
       <h2 id="player-stats-title" className="sr-only">
         Player stats
       </h2>
       <div className="grid grid-cols-2 gap-stack lg:grid-cols-4">
-        {getStatItems(stats).map((stat) => (
-          <StatCard key={stat.title} {...stat} />
-        ))}
+        {getStatItems(stats).map(({ value, ...stat }) =>
+          value === undefined ? null : <StatCard key={stat.title} {...stat} value={value} />,
+        )}
       </div>
     </section>
   );

@@ -9,7 +9,7 @@ type AvatarCardProps = {
   name: string;
   avatarUrl?: string | null;
   fallbackAvatarUrl: string;
-  level: number;
+  level?: number;
 };
 
 function AvatarCard({ name, avatarUrl, fallbackAvatarUrl, level }: AvatarCardProps) {
@@ -32,10 +32,12 @@ function AvatarCard({ name, avatarUrl, fallbackAvatarUrl, level }: AvatarCardPro
           className="aspect-square size-auto w-full border-0"
         />
 
-        <div className="absolute bottom-4 right-4 z-10 flex items-center gap-2 rounded-ui border border-accent bg-background/90 px-3 py-1.5 text-xs tracking-ui text-accent backdrop-blur-glass">
-          <Shield aria-hidden="true" className="size-4" />
-          <span>LVL {level}</span>
-        </div>
+        {level !== undefined && (
+          <div className="absolute bottom-4 right-4 z-10 flex items-center gap-2 rounded-ui border border-accent bg-background/90 px-3 py-1.5 text-xs tracking-ui text-accent backdrop-blur-glass">
+            <Shield aria-hidden="true" className="size-4" />
+            <span>LVL {level}</span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -43,7 +45,7 @@ function AvatarCard({ name, avatarUrl, fallbackAvatarUrl, level }: AvatarCardPro
 
 type PlayerIdentityCardProps = {
   name: string;
-  email: string;
+  email?: string;
   bio: string;
 };
 
@@ -57,16 +59,17 @@ function PlayerIdentityCard({ name, email, bio }: PlayerIdentityCardProps) {
       <h1 className="break-words text-3xl font-extrabold uppercase leading-none tracking-ui text-foreground sm:text-5xl xl:text-6xl">
         {name}
       </h1>
-      <p className="break-all text-sm text-muted-foreground lg:text-base">
-        {email}
-      </p>
+      {email && (
+        <p className="break-all text-sm text-muted-foreground lg:text-base">
+          {email}
+        </p>
+      )}
       <p className="text-sm text-muted-foreground lg:text-base">{bio}</p>
     </Card>
   );
 }
 
-function RankCard({ elo, rank }: { elo?: number; rank: number }) {
-  const currentRank = Math.max(1, Math.floor(rank));
+function RankCard({ elo, rank }: { elo?: number; rank?: number }) {
 
   return (
     <Card
@@ -82,24 +85,26 @@ function RankCard({ elo, rank }: { elo?: number; rank: number }) {
           {elo === undefined ? "—" : numberFormat.format(elo)}
         </p>
       </div>
-      <div className="flex flex-col items-center gap-2">
-        <h2 className="text-lg font-medium uppercase tracking-ui text-muted-foreground">
-          Global rank
-        </h2>
-        <div className="flex items-center gap-2">
-          <p className="text-3xl font-medium leading-none tracking-ui text-accent tabular-nums sm:text-4xl">
-            #{numberFormat.format(currentRank)}
-          </p>
-          <Award aria-hidden="true" className="size-8 text-accent" />
+      {rank !== undefined && (
+        <div className="flex flex-col items-center gap-2">
+          <h2 className="text-lg font-medium uppercase tracking-ui text-muted-foreground">
+            Global rank
+          </h2>
+          <div className="flex items-center gap-2">
+            <p className="text-3xl font-medium leading-none tracking-ui text-accent tabular-nums sm:text-4xl">
+              #{numberFormat.format(Math.max(1, Math.floor(rank)))}
+            </p>
+            <Award aria-hidden="true" className="size-8 text-accent" />
+          </div>
         </div>
-      </div>
+      )}
     </Card>
   );
 }
 
 type ProfileHeaderProps = AvatarCardProps & PlayerIdentityCardProps & {
   elo?: number;
-  rank: number;
+  rank?: number;
 };
 
 export function ProfileHeader({

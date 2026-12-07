@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { getIdenticonUrl } from "@/lib/identicon";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 import { getSocket } from "@/lib/socket";
-import { PublicProfilePopup } from "@/features/profile/components/PublicProfilePopup";
+import { useNavigate } from "react-router-dom";
 
 type Friend = {
   id: number;
@@ -25,6 +25,7 @@ type Friend = {
 const sections = ["Friends", "Requests", "Add friend"] as const;
 
 export function DashboardFriendsList() {
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [section, setSection] = useState<(typeof sections)[number]>("Friends");
   const [friends, setFriends] = useState<Friend[]>([]);
@@ -41,7 +42,6 @@ export function DashboardFriendsList() {
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [sendSuccess, setSendSuccess] = useState("");
-  const [profileUsername, setProfileUsername] = useState<string | null>(null);
   const [friendToRemove, setFriendToRemove] = useState<Friend | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
   const [removeError, setRemoveError] = useState("");
@@ -348,7 +348,11 @@ export function DashboardFriendsList() {
                           label: "Show profile",
                           icon: <UserRound className="size-4" />,
                           disabled: !user.username,
-                          onClick: () => setProfileUsername(user.username),
+                          onClick: () => {
+                            if (user.username) {
+                              void navigate(`/profile/${encodeURIComponent(user.username)}`);
+                            }
+                          },
                         },
                         {
                           label: "Remove friend",
@@ -456,13 +460,6 @@ export function DashboardFriendsList() {
           </form>
         )}
       </UpwardPopover>
-      {profileUsername && (
-        <PublicProfilePopup
-          key={profileUsername}
-          username={profileUsername}
-          onClose={() => setProfileUsername(null)}
-        />
-      )}
       <Popup
         open={friendToRemove !== null}
         onClose={closeRemovePopup}

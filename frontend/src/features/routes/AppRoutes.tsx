@@ -66,6 +66,7 @@ export function AppRoutes() {
         <Route path="/choose-username" element={<ChooseUsernamePage />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/:username" element={<ProfilePage />} />
         <Route path="/challenges" element={<ChallengesPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/challenges/:slug" element={<ChallengePage />} />
