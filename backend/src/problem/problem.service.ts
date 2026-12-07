@@ -36,7 +36,7 @@ export class ProblemService {
 			throw new BadRequestException(`Slug "${dto.slug}" already exists`);
 		}
 
-		const folder = `problems/${randomUUID()}`;
+		const folder = `problems/${dto.slug}`;
 		const absFolder = join(DATA_DIR, folder);
 
 		try {

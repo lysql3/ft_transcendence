@@ -14,9 +14,8 @@ const publicUserSelect = {
   profile: { select: { bio: true, elo: true } },
   _count: {
     select: {
-      player1Matches: true,
-      player2Matches: true,
-      wonMatches: true,
+      roomMemberships: true,
+      wonRooms: true,
       submissions: true,
     },
   },
@@ -75,20 +74,26 @@ export class UsersService {
     return user;
   }
 
+  // rooms terminées auxquelles le joueur a participé
   async getMatchesOf(userId: string) {
-    return this.prisma.match.findMany({
-      where: { OR: [{ player1Id: userId }, { player2Id: userId }] },
-      orderBy: { createdAt: 'desc' },
+    return this.prisma.room.findMany({
+      where: {
+        status: 'finished',
+        members: { some: { userId } },
+      },
+      orderBy: { endsAt: 'desc' },
       select: {
         id: true,
         status: true,
-        score1: true,
-        score2: true,
         winnerId: true,
+        startedAt: true,
+        endsAt: true,
         createdAt: true,
         problem: { select: { title: true, slug: true } },
-        player1: { select: { id: true, username: true } },
-        player2: { select: { id: true, username: true } },
+        creator: { select: { id: true, username: true } },
+        members: {
+          select: { user: { select: { id: true, username: true } } },
+        },
       },
     });
   }
