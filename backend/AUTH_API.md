@@ -60,13 +60,15 @@ New password sign-ins, email signups, and GitHub sign-ins all require a six-digi
 
 | Backend variable | Value |
 | --- | --- |
-| `BREVO_API_KEY` | Required for sign-in. Generate an API key in Brevo under **SMTP & API → API keys**. |
+| `BREVO_API_KEY` | Required for sign-in. Generate a REST API key in Brevo under **Settings → SMTP & API → API Keys & MCP**. |
 | `BREVO_SENDER_EMAIL` | Required for sign-in. Use a verified sender address on a domain authenticated in Brevo. |
 | `BREVO_SENDER_NAME` | Optional. Defaults to `ft_transcendence`. |
 | `BETTER_AUTH_SECRET` | Existing server secret. Use the same stable value across backend instances. |
 | `BETTER_AUTH_URL`, `FRONTEND_URL` | Set the public auth origin and the frontend origin. GitHub returns to `<FRONTEND_URL>/two-factor` after the OAuth callback. |
 
 Set these values in the ignored repository `.env` for Compose or in the backend service environment for deployment. The backend needs outbound HTTPS access to `api.brevo.com`. The browser only needs the existing cookie-based API connection. If Brevo is unconfigured or rejects the email, the send endpoint returns 503 and the user stays signed out.
+
+After editing `.env`, run `make restart-backend` to recreate the development backend with the new values. A `401 INVALID_EMAIL_OR_PASSWORD` from `/api/auth/sign-in/email` means Better Auth rejected the credentials before creating the challenge. Use an email and password registered in the database for the active stack.
 
 ### Frontend flow with the Better Auth client
 

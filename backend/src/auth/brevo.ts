@@ -8,6 +8,12 @@ export function createBrevoOtpSender(env: NodeJS.ProcessEnv) {
   if (!apiKey || !senderEmail) return undefined;
 
   return async (recipient: string, code: string): Promise<void> => {
+    if (apiKey.startsWith('xsmtpsib-')) {
+      throw new Error(
+        'BREVO_API_KEY contains an SMTP key. Use an API key from Brevo’s API Keys & MCP settings.',
+      );
+    }
+
     let response: Response;
     try {
       response = await fetch('https://api.brevo.com/v3/smtp/email', {
