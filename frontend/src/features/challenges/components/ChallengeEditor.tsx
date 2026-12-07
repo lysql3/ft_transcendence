@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
-import { Card } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
+import { Popup } from "@/components/ui/Popup";
 import { Spinner } from "@/components/ui/Spinner";
 import { applyEditorTheme } from "../lib/monaco";
 import ChallengeOutput from "./ChallengeOutput";
 import { Button } from "@/components/ui/Button";
-import { Play, Send } from "lucide-react";
+import { CircleCheck, Play, Send } from "lucide-react";
 import { ResizeHandle } from "@/components/ui/ResizeHandle";
 import { useChallengeExecution } from "../hooks/useChallengeExecution";
 import type { Challenge } from "../types/challenge";
@@ -20,6 +21,7 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
   const [languageError, setLanguageError] = useState("");
   const [languageRequest, setLanguageRequest] = useState(0);
   const [outputHeight, setOutputHeight] = useState(160);
+  const [showSolved, setShowSolved] = useState(false);
   const editorAreaRef = useRef<HTMLDivElement>(null);
   const [maxOutputHeight, setMaxOutputHeight] = useState(160);
   const [drafts, setDrafts] = useState(challenge.starterCode ?? {});
@@ -45,6 +47,12 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
   function updateCurrentDraft(value: string) {
     if (language) {
       setDrafts((current) => ({ ...current, [language]: value }));
+    }
+  }
+
+  async function submitSolution() {
+    if (await handleSubmit()) {
+      setShowSolved(true);
     }
   }
 
@@ -216,7 +224,7 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
         <Button
           variant="solid"
           size="sm"
-          onClick={handleSubmit}
+          onClick={submitSolution}
           loading={isSubmitting}
           disabled={actionsDisabled}
         >
@@ -236,6 +244,23 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
         onValueChange={setOutputHeight}
       />
       <ChallengeOutput height={outputHeight} output={runOutput} />
+      <Popup
+        open={showSolved}
+        onClose={() => setShowSolved(false)}
+        label="Solved"
+      >
+        <Card
+          variant="gradient"
+          className="flex flex-col items-center gap-inline text-center"
+        >
+          <CircleCheck aria-hidden="true" className="size-8 text-success" />
+          <CardTitle>Solved</CardTitle>
+          <p className="text-sm text-muted-foreground">{challenge.title}</p>
+          <Button variant="outline" onClick={() => setShowSolved(false)}>
+            Continue
+          </Button>
+        </Card>
+      </Popup>
     </Card>
   );
 }
