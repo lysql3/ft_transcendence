@@ -7,18 +7,6 @@ const friends = [
   { name: "bytefox", online: true },
   { name: "nullshift", online: true },
   { name: "stackcat", online: false },
-  { name: "bytefox", online: true },
-  { name: "nullshift", online: true },
-  { name: "stackcat", online: false },
-  { name: "bytefox", online: true },
-  { name: "nullshift", online: true },
-  { name: "stackcat", online: false },
-  { name: "bytefox", online: true },
-  { name: "nullshift", online: true },
-  { name: "stackcat", online: false },
-  { name: "bytefox", online: true },
-  { name: "nullshift", online: true },
-  { name: "stackcat", online: false },
 ];
 
 export function DashboardFriendsList() {
