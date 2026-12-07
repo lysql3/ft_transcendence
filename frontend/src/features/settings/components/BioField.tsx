@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type SubmitEvent } from "react";
 import { Pen, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 
 const profileUrl = "/api/users/me/profile";
 type BioProfile = { userId: string; bio: string | null };
@@ -30,7 +31,9 @@ function BioForm({ initialBio }: { initialBio: string | null }) {
       });
 
       if (!response.ok) {
-        setError("Could not save your bio. Try again.");
+        setError(
+          await readApiErrorMessage(response, "Could not save your bio. Try again."),
+        );
         return;
       }
 
