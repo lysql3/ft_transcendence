@@ -50,6 +50,16 @@ export function useEmailAuthSubmit<T extends FieldValues>({
         setError(field ?? "root", { type: "server", message }, { shouldFocus: !!field });
         return;
       }
+      if (
+        result !== null &&
+        typeof result === "object" &&
+        "twoFactorRedirect" in result &&
+        result.twoFactorRedirect === true
+      ) {
+        navigate("/two-factor", { replace: true });
+        return;
+      }
+
       await refetch();
       navigate("/dashboard", { replace: true });
     } catch {
