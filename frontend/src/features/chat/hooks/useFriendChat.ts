@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 import { getSocket } from "@/lib/socket";
+import { loadConversationMessages, openConversation, type ChatMessage } from "../lib/chatApi";
 
-type ChatMessage = {
-  id: number;
-  conversationId: number;
-  senderId: string;
-  content: string;
-  createdAt: string;
-};
-
-type Conversation = { id: number };
 type SendAck = { ok: true; message: ChatMessage };
 
 function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
@@ -53,38 +44,13 @@ export function useFriendChat(friendId: string, open: boolean) {
       setHistoryError("");
 
       try {
-        const conversationResponse = await fetch(
-          `/api/chat/with/${encodeURIComponent(friendId)}`,
-          { method: "POST", credentials: "include", signal },
-        );
-
-        if (!conversationResponse.ok) {
-          throw new Error(
-            await readApiErrorMessage(
-              conversationResponse,
-              "Could not open this conversation.",
-            ),
-          );
-        }
-
-        const conversation: Conversation = await conversationResponse.json();
+        const conversation = await openConversation(friendId, signal);
         if (signal.aborted) return;
 
         activeConversationId = conversation.id;
         setConversationId(conversation.id);
 
-        const historyResponse = await fetch(
-          `/api/chat/${conversation.id}/messages`,
-          { credentials: "include", signal },
-        );
-
-        if (!historyResponse.ok) {
-          throw new Error(
-            await readApiErrorMessage(historyResponse, "Could not load messages."),
-          );
-        }
-
-        const history: ChatMessage[] = await historyResponse.json();
+        const history = await loadConversationMessages(conversation.id, signal);
 
         if (!signal.aborted) {
           setMessages((current) => mergeMessages(current, history));

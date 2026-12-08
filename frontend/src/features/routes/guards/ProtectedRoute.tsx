@@ -45,7 +45,7 @@ export function ProtectedRoute() {
       <div key={pathname} className="page-enter">
         <Outlet />
       </div>
-      <FriendsPopover key={`friends:${pathname}`} />
+      <FriendsPopover key={session.session.id} />
     </>
   );
 }

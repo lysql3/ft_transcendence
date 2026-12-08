@@ -35,7 +35,7 @@ export function useFriends() {
     setRemoveError("");
 
     try {
-      const response = await fetch(`/api/friends/${id}`, {
+      const response = await fetch(`/api/friends/${id }`, {
         method: "DELETE",
         credentials: "include",
       });

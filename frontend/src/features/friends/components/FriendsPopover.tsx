@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Check, Ellipsis, MessageSquare, UserRound, UserRoundMinus, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Check, Ellipsis, UserRound, UserRoundMinus, Users, X } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
@@ -8,7 +8,9 @@ import { Dropdown } from "@/components/ui/DropDown";
 import { Popup } from "@/components/ui/Popup";
 import { UpwardPopover } from "@/components/ui/UpwardPopover";
 import { Spinner } from "@/components/ui/Spinner";
+import { ChatIcon } from "@/features/chat/components/ChatIcon";
 import { FriendChatPopover } from "@/features/chat/components/FriendChatPopover";
+import { useUnreadChats } from "@/features/chat/hooks/useUnreadChats";
 import { getIdenticonUrl } from "@/lib/identicon";
 import { useFriends } from "../hooks/useFriends";
 import { AddFriendForm } from "./AddFriendForm";
@@ -18,6 +20,13 @@ type ChatFriend = ReturnType<typeof useFriends>["friends"][number]["user"];
 const sections = ["Friends", "Requests", "Add friend"] as const;
 
 export function FriendsPopover() {
+  const { pathname } = useLocation();
+  const unreadChats = useUnreadChats();
+
+  return <FriendsPanel key={pathname} {...unreadChats} />;
+}
+
+function FriendsPanel({ unreadSenders, setOpenFriend }: ReturnType<typeof useUnreadChats>) {
   const navigate = useNavigate();
   const [section, setSection] = useState<(typeof sections)[number]>("Friends");
   const [chatFriend, setChatFriend] = useState<ChatFriend | null>(null);
@@ -43,6 +52,13 @@ export function FriendsPopover() {
     respondToRequest,
   } = useFriends();
 
+  const openFriendId = chatOpen ? chatFriend?.id ?? null : null;
+
+  useEffect(() => {
+    setOpenFriend(openFriendId);
+    return () => setOpenFriend(null);
+  }, [openFriendId, setOpenFriend]);
+
   function openChat(friend: ChatFriend) {
     setChatFriend(friend);
     setChatOpen(true);
@@ -57,6 +73,7 @@ export function FriendsPopover() {
             key={chatFriend.id}
             friend={chatFriend}
             open={chatOpen}
+            unread={unreadSenders.has(chatFriend.id)}
             onClose={() => {
               setChatFriend(null);
               setChatOpen(false);
@@ -124,6 +141,7 @@ export function FriendsPopover() {
               <ul className="divide-y divide-border">
                 {friends.map(({ id, user }) => {
                   const name = user.username || "Player";
+                  const unread = unreadSenders.has(user.id);
 
                   return (
                     <li key={id} className="flex items-center gap-2 py-2">
@@ -139,11 +157,11 @@ export function FriendsPopover() {
                         variant="ghost"
                         size="sm"
                         className="size-8 shrink-0 p-0"
-                        aria-label={`Chat with ${name}`}
+                        aria-label={`Chat with ${name}${unread ? ", unread messages" : ""}`}
                         title="Chat"
                         onClick={() => openChat(user)}
                       >
-                        <MessageSquare aria-hidden="true" className="size-4" />
+                        <ChatIcon unread={unread} />
                       </Button>
                       <Dropdown
                         portal
