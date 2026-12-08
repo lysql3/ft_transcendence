@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Challenge } from "../types/challenge";
 
 import { getSocket } from "../../../lib/socket";
+import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 
 async function fetchStatus(id: number, signal: AbortSignal) {
   const response = await fetch(`/api/submission/${id}`, {
@@ -135,9 +136,11 @@ export function useChallengeExecution({
         });
 
         if (!response.ok) {
-          throw new Error(
-            `${caseLabel}: Run request failed (${response.status}).`,
+          const message = await readApiErrorMessage(
+            response,
+            `Run request failed (${response.status}).`,
           );
+          throw new Error(`${caseLabel}: ${message}`);
         }
 
         const result: {
@@ -230,7 +233,12 @@ export function useChallengeExecution({
         }),
       });
       if (!response.ok) {
-        throw new Error(`Submission request failed (${response.status}).`);
+        throw new Error(
+          await readApiErrorMessage(
+            response,
+            `Submission request failed (${response.status}).`,
+          ),
+        );
       }
 
       const submission: { id: number; status: string } = await response.json();

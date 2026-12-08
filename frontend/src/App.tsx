@@ -6,9 +6,10 @@ import { authClient } from "./features/auth/lib/authClient";
 
 function App() {
   const { data: session } = authClient.useSession();
+  const sessionId = session?.session.id;
 
   useEffect(() => {
-    if (!session) return;
+    if (!sessionId) return;
 
     const s = getSocket();
     const onConnect = () => console.log("socket connected", s.id);
@@ -26,7 +27,7 @@ function App() {
       s.off("disconnect", onDisconnect);
       s.disconnect();
     };
-  }, [session]);
+  }, [sessionId]);
 
   return (
     <BrowserRouter>

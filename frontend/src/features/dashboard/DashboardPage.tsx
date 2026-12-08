@@ -6,7 +6,6 @@ import { getIdenticonUrl } from "@/lib/identicon";
 import { ArenaMatchCard } from "./components/ArenaMatchCard";
 import { ChallengePracticeCard } from "./components/ChallengePracticeCard";
 import { RecentResultCard } from "./components/RecentResultCard";
-import { DashboardFriendsList } from "./components/DashboardFriendsList";
 import { ThemedBackground } from "@/components/ui/ThemedBackground";
 
 const emptyStats: ProfileStats = {
@@ -47,7 +46,6 @@ export default function DashboardPage() {
             <RecentResultCard />
           </div>
         </div>
-        <DashboardFriendsList />
       </main>
     </ThemedBackground>
   );

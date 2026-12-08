@@ -3,6 +3,7 @@ import { authClient } from "../../auth/lib/authClient";
 import { Spinner } from "@/components/ui/Spinner";
 import { Button } from "@/components/ui/Button";
 import { NavBar } from "@/components/layout/NavBar";
+import { FriendsPopover } from "@/features/friends/components/FriendsPopover";
 
 export function ProtectedRoute() {
   const { data: session, isPending, error, refetch } = authClient.useSession();
@@ -44,6 +45,7 @@ export function ProtectedRoute() {
       <div key={pathname} className="page-enter">
         <Outlet />
       </div>
+      <FriendsPopover key={`friends:${pathname}`} />
     </>
   );
 }
