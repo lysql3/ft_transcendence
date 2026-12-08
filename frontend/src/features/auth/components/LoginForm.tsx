@@ -107,13 +107,6 @@ export function LoginForm({ className }: { className?: string }) {
       </CardContent>
       <CardFooter className="flex flex-col justify-center">
         <p className="text-center text-xs text-muted-foreground">
-          Forgot your password?{" "}
-          <Link to="/forgot-password" className={linkClass}>
-            Reset it
-          </Link>
-        </p>
-
-        <p className="text-center text-xs text-muted-foreground">
           Don't have an account?{" "}
           <Link to="/signup" className={linkClass}>
             Sign up
