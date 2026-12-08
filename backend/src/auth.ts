@@ -21,6 +21,8 @@ if (Boolean(githubClientId) !== Boolean(githubClientSecret)) {
 
 export const createAuth = (prisma: PrismaClient) => {
   const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
+  const skipEmailTwoFactor =
+    process.env.NODE_ENV === 'development' && process.env.DEV_SKIP_OTP === '1';
 
   return betterAuth({
     database: prismaAdapter(prisma, {
@@ -62,7 +64,7 @@ export const createAuth = (prisma: PrismaClient) => {
         minUsernameLength: 3,
         maxUsernameLength: 20,
       }),
-      emailTwoFactor(prisma, frontendUrl),
+      ...(skipEmailTwoFactor ? [] : [emailTwoFactor(prisma, frontendUrl)]),
     ],
   });
 };

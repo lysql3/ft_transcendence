@@ -26,6 +26,7 @@ services:
       - "${PORT:-3000}:3000"
     environment:
       - NODE_ENV=development
+      - DEV_SKIP_OTP=${DEV_SKIP_OTP:-0}
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     volumes:
       - ./backend:/app
