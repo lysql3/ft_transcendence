@@ -8,6 +8,7 @@ type UpwardPopoverProps = {
   trigger: ReactNode;
   children: ReactNode;
   className?: string;
+  cardClassName?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
@@ -16,6 +17,7 @@ export function UpwardPopover({
   trigger,
   children,
   className,
+  cardClassName,
   open: controlledOpen,
   onOpenChange,
 }: UpwardPopoverProps) {
@@ -54,7 +56,11 @@ export function UpwardPopover({
       </Button>
 
       <div id={panelId} hidden={!open} className="absolute inset-x-0 bottom-full z-20 mb-2">
-        <Card variant="solid" padding="sm" className="max-h-[50dvh] overflow-y-auto">
+        <Card
+          variant="solid"
+          padding="sm"
+          className={cn("max-h-[50dvh] overflow-y-auto", cardClassName)}
+        >
           {children}
         </Card>
       </div>
