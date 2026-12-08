@@ -8,21 +8,32 @@ type UpwardPopoverProps = {
   trigger: ReactNode;
   children: ReactNode;
   className?: string;
+  onOpenChange?: (open: boolean) => void;
 };
 
-export function UpwardPopover({ trigger, children, className }: UpwardPopoverProps) {
+export function UpwardPopover({
+  trigger,
+  children,
+  className,
+  onOpenChange,
+}: UpwardPopoverProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const triggerId = `${panelId}-trigger`;
   const Chevron = open ? ChevronDown : ChevronUp;
 
+  function changeOpen(nextOpen: boolean) {
+    setOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  }
+
   return (
     <div
       className={cn("relative w-full max-w-xs", className)}
       onKeyDown={(event) => {
-        if (open && event.key === "Escape") {
+        if (open && event.key === "Escape" && !event.defaultPrevented) {
           event.stopPropagation();
-          setOpen(false);
+          changeOpen(false);
           event.currentTarget.ownerDocument.getElementById(triggerId)?.focus();
         }
       }}
@@ -32,7 +43,7 @@ export function UpwardPopover({ trigger, children, className }: UpwardPopoverPro
         variant="outline"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((previous) => !previous)}
+        onClick={() => changeOpen(!open)}
         className="w-full justify-between"
       >
         {trigger}
