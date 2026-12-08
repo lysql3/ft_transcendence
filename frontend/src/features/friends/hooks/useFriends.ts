@@ -213,6 +213,7 @@ export function useFriends() {
   }
 
   return {
+    isOpen,
     friends,
     isLoading,
     error,

@@ -8,6 +8,7 @@ type UpwardPopoverProps = {
   trigger: ReactNode;
   children: ReactNode;
   className?: string;
+  open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
 
@@ -15,15 +16,17 @@ export function UpwardPopover({
   trigger,
   children,
   className,
+  open: controlledOpen,
   onOpenChange,
 }: UpwardPopoverProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
   const panelId = useId();
   const triggerId = `${panelId}-trigger`;
   const Chevron = open ? ChevronDown : ChevronUp;
 
   function changeOpen(nextOpen: boolean) {
-    setOpen(nextOpen);
+    if (controlledOpen === undefined) setInternalOpen(nextOpen);
     onOpenChange?.(nextOpen);
   }
 
