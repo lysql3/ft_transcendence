@@ -1,0 +1,11 @@
+{
+  "title": "Minimum of Two",
+  "slug": "minimum-of-two",
+  "difficulty": "easy",
+  "tags": ["math"],
+  "description": "## Input\n\nTwo space-separated integers between -1000 and 1000.\n\n## Output\n\nPrint the smaller integer.",
+  "testCases": [
+    { "input": "8 3\n", "expectedOutput": "3\n", "isHidden": false },
+    { "input": "-4 -9\n", "expectedOutput": "-9\n", "isHidden": true }
+  ]
+}

@@ -56,7 +56,9 @@ The `GET /api/users/me` response has this shape:
 
 ### Backend setup
 
-New password sign-ins, email signups, and GitHub sign-ins all require a six-digit code sent to the account's email address. Better Auth issues the authenticated session after code verification. The pending sign-in uses a signed, HTTP-only cookie and a record in the existing `verification` table. Existing sessions remain valid until they expire or the user signs out.
+By default, new password sign-ins, email signups, and GitHub sign-ins all require a six-digit code sent to the account's email address. Better Auth issues the authenticated session after code verification. The pending sign-in uses a signed, HTTP-only cookie and a record in the existing `verification` table. Existing sessions remain valid until they expire or the user signs out.
+
+For local development while the verification page is pending, run `make dev-d DEV_SKIP_OTP=1` or `make dev-mock DEV_SKIP_OTP=1`. For an already running dev stack, use `make restart-backend DEV_SKIP_OTP=1`. The flag only applies when `NODE_ENV=development`. To test OTP again, recreate the dev backend with `make restart-backend DEV_SKIP_OTP=0` and sign out before starting a new sign-in.
 
 | Backend variable | Value |
 | --- | --- |

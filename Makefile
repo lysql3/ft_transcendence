@@ -282,6 +282,7 @@ help:
 	@echo "    $(BOLD)make dev$(RESET)          Start dev containers with live reload and HTTPS (attached logs)"
 	@echo "    $(BOLD)make dev-d$(RESET)        Start dev containers in detached mode with HTTPS"
 	@echo "    $(BOLD)make dev-mock$(RESET)     Start dev containers with the mock Judge0"
+	@echo "    $(BOLD)make dev-d DEV_SKIP_OTP=1$(RESET)  Start dev with email OTP disabled"
 	@echo "    $(BOLD)make judge-mock-status JUDGE0_MOCK_STATUS=…$(RESET)  Change the mock verdict live"
 	@echo "    $(BOLD)make logs-dev$(RESET)     Follow dev container logs"
 	@echo "    $(BOLD)make backend$(RESET)       Build and run backend with dependencies"
