@@ -23,6 +23,10 @@ export const createAuth = (prisma: PrismaClient) => {
   const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173';
   const skipEmailTwoFactor =
     process.env.NODE_ENV === 'development' && process.env.DEV_SKIP_OTP === '1';
+  const githubAvatars = new WeakMap<
+    Request,
+    { userId: string; accountId: string; image: string }
+  >();
 
   return betterAuth({
     database: prismaAdapter(prisma, {
@@ -36,9 +40,50 @@ export const createAuth = (prisma: PrismaClient) => {
           },
         },
       },
+      account: {
+        create: {
+          after: async ({ providerId, userId, accountId }, ctx) => {
+            if (providerId !== 'github' || !ctx?.request) return;
+
+            const avatar = githubAvatars.get(ctx.request);
+            githubAvatars.delete(ctx.request);
+            if (avatar?.userId !== userId || avatar.accountId !== accountId)
+              return;
+
+            try {
+              await prisma.user.updateMany({
+                where: { id: userId, OR: [{ image: null }, { image: '' }] },
+                data: { image: avatar.image },
+              });
+            } catch {
+              ctx.context.logger.warn('Could not import GitHub avatar');
+            }
+          },
+        },
+      },
     },
     user: {
       deleteUser: { enabled: true },
+      validateUserInfo: ({ user, source }, ctx) => {
+        if (
+          source.action !== 'link-account' ||
+          source.oauth?.providerId !== 'github' ||
+          !ctx.request ||
+          !user.id ||
+          !user.image
+        )
+          return;
+
+        const githubId = source.oauth.profile?.id;
+        if (typeof githubId !== 'number' && typeof githubId !== 'string') return;
+
+        // Apply the avatar only after Better Auth creates the matching link.
+        githubAvatars.set(ctx.request, {
+          userId: user.id,
+          accountId: String(githubId),
+          image: user.image,
+        });
+      },
     },
     secret: betterAuthSecret,
     baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',

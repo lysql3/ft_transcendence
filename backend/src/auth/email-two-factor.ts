@@ -299,13 +299,18 @@ export function emailTwoFactor(prisma: PrismaClient, frontendUrl: string) {
             });
           }
 
-          const user = await ctx.context.internalAdapter.findUserById(
-            state.userId,
-          );
-          if (!user || user.email !== state.email) throw invalidChallenge();
+          const user = await prisma.$transaction(async (tx) => {
+            const consumed = await tx.verification.deleteMany({ where });
+            if (!consumed.count) throw changedChallenge();
 
-          const consumed = await prisma.verification.deleteMany({ where });
-          if (!consumed.count) throw changedChallenge();
+            const [verifiedUser] = await tx.user.updateManyAndReturn({
+              where: { id: state.userId, email: state.email },
+              data: { emailVerified: true },
+            });
+            if (!verifiedUser) throw invalidChallenge();
+
+            return verifiedUser;
+          });
 
           const session = await ctx.context.internalAdapter.createSession(
             user.id,
