@@ -191,6 +191,8 @@ DEV_SEED_USER_2_PASSWORD=
 
 The seed creates missing accounts and makes both users friends with each other and with `dev_mira`, `dev_leon`, and `dev_zara`. Existing accounts keep their passwords and sign-in methods. The demo users have different Elo ratings and synthetic challenge progress.
 
+The two configured accounts can also sign in with GitHub first. The dev backend checks that GitHub verified the same email and that the password in `.env` matches the account's current password. Complete the usual sign-in OTP when it is enabled.
+
 To sign in as the demo users, set `DEV_SEED_FAKE_PASSWORD` to a shared test password and use the username with `@ft-tra.example.test` as the email address. Run `make dev-d DEV_SKIP_OTP=1` for password-only testing with those placeholder addresses.
 
 ---
