@@ -266,7 +266,7 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">
-          <NotificationPopover />
+          {session && <NotificationPopover key={session.session.id} />}
 
           <Dropdown
             align="right"
