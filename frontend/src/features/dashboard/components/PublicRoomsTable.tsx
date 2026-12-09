@@ -1,17 +1,43 @@
 import { Clock3, Globe, RefreshCw } from "lucide-react";
 import { Bar } from "@/components/ui/Bar";
 import { Button } from "@/components/ui/Button";
+import { useEffect, useState } from "react";
 
-const sampleRooms = [
-  { code: "aZ3kP9xQ2mLr7sTb", _count: { members: 2 }, maxPlayers: 4, durationSeconds: 600 },
-  { code: "vN8dR4tY6wJp2cFk", _count: { members: 3 }, maxPlayers: 8, durationSeconds: 900 },
-  { code: "hB7mX2qL9sWe4uNz", _count: { members: 1 }, maxPlayers: 2, durationSeconds: 300 },
-  { code: "hB7mX2qL9sW24uNz", _count: { members: 1 }, maxPlayers: 2, durationSeconds: 300 },
-  { code: "hB7mX2qL9sW34uNz", _count: { members: 1 }, maxPlayers: 2, durationSeconds: 300 },
-  { code: "hB7mX2qL9sW44uNz", _count: { members: 2 }, maxPlayers: 5, durationSeconds: 300 },
-];
+type PublicRoom = {
+  id: number;
+  code: string;
+  maxPlayers: number;
+  durationSeconds: number;
+  _count: { members: number };
+};
 
 export function PublicRoomsTable() {
+  const [rooms, setRooms] = useState<PublicRoom[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadPublicRooms() {
+      try {
+        const response = await fetch("/api/room", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data: PublicRoom[] = await response.json();
+        if (!controller.signal.aborted) setRooms(data);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Could not load public rooms:", error);
+        }
+      }
+    }
+    void loadPublicRooms();
+    return () => controller.abort();
+  }, []);
+
   return (
     <div className="min-w-0 border-t border-border pt-gutter">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -42,22 +68,35 @@ export function PublicRoomsTable() {
             <caption className="sr-only">Sample public rooms</caption>
             <thead className="sticky top-0 z-10 bg-secondary uppercase tracking-ui text-muted-foreground">
               <tr className="h-9 [&>*]:border-b [&>*]:border-accent/30">
-                <th scope="col" className="px-3">Room code</th>
-                <th scope="col" className="px-3 text-right">Players</th>
-                <th scope="col" className="px-3 text-right">Time limit</th>
+                <th scope="col" className="px-3">
+                  Room code
+                </th>
+                <th scope="col" className="px-3 text-right">
+                  Players
+                </th>
+                <th scope="col" className="px-3 text-right">
+                  Time limit
+                </th>
               </tr>
             </thead>
             <tbody className="bg-card">
-              {sampleRooms.map(({ code, _count, maxPlayers, durationSeconds }) => (
-                  <tr key={code} className="h-11 even:bg-background/30 [&:not(:last-child)>*]:border-b [&>*]:border-border">
+              {rooms.map(
+                ({ code, _count, maxPlayers, durationSeconds }) => (
+                  <tr
+                    key={code}
+                    className="h-11 even:bg-background/30 [&:not(:last-child)>*]:border-b [&>*]:border-border"
+                  >
                     <th scope="row" className="px-3 font-medium">
                       <span className="inline-block rounded-ui border border-accent/20 bg-accent/5 px-1.5 py-0.5 text-accent">
                         {code}
                       </span>
-                  </th>
-                  <td className="px-3 text-right tabular-nums">
+                    </th>
+                    <td className="px-3 text-right tabular-nums">
                       <div className="flex items-center justify-end gap-2">
-                        <div aria-hidden="true" className="hidden w-10 shrink-0 @sm:block">
+                        <div
+                          aria-hidden="true"
+                          className="hidden w-10 shrink-0 @sm:block"
+                        >
                           <Bar
                             value={_count.members}
                             max={maxPlayers}
@@ -66,19 +105,27 @@ export function PublicRoomsTable() {
                           />
                         </div>
                         <span>
-                          <span className="font-semibold">{_count.members}</span>
-                          <span className="text-muted-foreground">/{maxPlayers}</span>
+                          <span className="font-semibold">
+                            {_count.members}
+                          </span>
+                          <span className="text-muted-foreground">
+                            /{maxPlayers}
+                          </span>
                         </span>
                       </div>
-                  </td>
+                    </td>
                     <td className="px-3 text-right text-muted-foreground tabular-nums">
                       <span className="inline-flex items-center gap-1.5">
-                        <Clock3 aria-hidden="true" className="hidden size-3 @sm:block" />
+                        <Clock3
+                          aria-hidden="true"
+                          className="hidden size-3 @sm:block"
+                        />
                         {durationSeconds / 60} min
                       </span>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                ),
+              )}
             </tbody>
           </table>
         </div>
