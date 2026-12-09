@@ -5,6 +5,10 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Popup } from "@/components/ui/Popup";
+import { useState, useEffect } from "react";
+import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
+import { listProblems } from "@/features/challenges/lib/problemApi";
+import type { ChallengeSummary } from "@/features/challenges/types/challenge";
 
 type RoomSettingsProps = {
   open: boolean;
@@ -33,41 +37,84 @@ const visibilityOptions = [
 ];
 
 export function RoomSettings({ open, onClose }: RoomSettingsProps) {
+  const [createError, setCreateError] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const [problems, setProblems] = useState<ChallengeSummary[]>([]);
+  const [problemsError, setProblemsError] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+
+    const controller = new AbortController();
+
+    void listProblems({ page: 1, limit: 10 }, controller.signal)
+      .then(({ items }) => {
+        if (controller.signal.aborted) return;
+        setProblems(items);
+        setProblemsError("");
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setProblemsError(
+          "Could not load challenges. You can still choose Random problem.",
+        );
+      });
+
+    return () => controller.abort();
+  }, [open]);
+
   const navigate = useNavigate();
 
   async function openRoomPreview(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isCreating) return;
+    setCreateError("");
     const values = new FormData(event.currentTarget);
     const visibility = values.get("visibility");
 
     if (visibility !== "public" && visibility !== "private") {
       return;
     }
-    const payload = { visibility };
-
-    const response = await fetch("/api/room", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      console.error("Room creation failed:", response.status);
-      return;
-    }
-
-    const room = await response.json();
-    console.log("Room created successfully:", room.code);
-
-    const settings: RoomPreviewSettings = {
-      visibility: room.visibility,
-      maxPlayers: room.maxPlayers,
-      timeLimit: room.durationSeconds / 60,
+    const selectedProblemId = values.get("problemId");
+    const payload = {
+      visibility,
+      maxPlayers: Number(values.get("max-players")),
+      durationSeconds: Number(values.get("time-limit")) * 60,
+      problemId: selectedProblemId ? Number(selectedProblemId) : undefined,
     };
 
-    onClose();
-    navigate("/room", { state: { ...settings, code: room.code } });
+    setIsCreating(true);
+    try {
+      const response = await fetch("/api/room", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        setCreateError(
+          await readApiErrorMessage(response, "Could not create room."),
+        );
+        return;
+      }
+
+      const room = await response.json();
+      const settings: RoomPreviewSettings = {
+        visibility: room.visibility,
+        maxPlayers: room.maxPlayers,
+        timeLimit: room.durationSeconds / 60,
+      };
+
+      onClose();
+      navigate("/room", {
+        state: { ...settings, code: room.code, id: room.id },
+      });
+    } catch {
+      setCreateError("Could not confirm room creation. Please try again.");
+    } finally {
+      setIsCreating(false);
+    }
   }
 
   return (
@@ -163,12 +210,17 @@ export function RoomSettings({ open, onClose }: RoomSettingsProps) {
 
             <section aria-label="Challenges" className="min-w-0">
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-ui">
-                Sample challenges
+                Challenges
               </h3>
+              {problemsError && (
+                <p role="alert" className="mb-2 text-xs text-destructive">
+                  {problemsError}
+                </p>
+              )}
               <div className="overflow-hidden rounded-ui border border-border">
                 <table className="w-full text-left text-sm">
                   <caption className="sr-only">
-                    Sample challenges and difficulties
+                    Challenges and difficulties
                   </caption>
                   <thead className="bg-secondary text-xs uppercase tracking-ui text-muted-foreground">
                     <tr>
@@ -180,31 +232,58 @@ export function RoomSettings({ open, onClose }: RoomSettingsProps) {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border bg-background/50">
+                  <tbody>
                     <tr>
-                      <th scope="row" className="px-3 py-2 font-medium">
-                        Two Sum
-                      </th>
-                      <td className="px-3 py-2 text-right text-xs text-success">
-                        Easy
+                      <td colSpan={2} className="px-3 py-2">
+                        <label className="flex cursor-pointer items-center gap-2">
+                          <input
+                            type="radio"
+                            name="problemId"
+                            value=""
+                            defaultChecked
+                            className="accent-accent"
+                          />
+                          <span>Random problem</span>
+                        </label>
                       </td>
                     </tr>
-                    <tr>
-                      <th scope="row" className="px-3 py-2 font-medium">
-                        Tree Some
-                      </th>
-                      <td className="px-3 py-2 text-right text-xs text-warning">
-                        Medium
-                      </td>
-                    </tr>
+                    {problems.map((problem) => (
+                      <tr key={problem.id}>
+                        <th
+                          scope="row"
+                          className="px-3 py-2 text-left font-medium"
+                        >
+                          <label className="flex cursor-pointer items-center gap-2">
+                            <input
+                              type="radio"
+                              name="problemId"
+                              value={problem.id}
+                              className="accent-accent"
+                            />
+                            <span>{problem.title}</span>
+                          </label>
+                        </th>
+                        <td className="px-3 py-2 text-right text-xs text-muted-foreground">
+                          {problem.difficulty}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
             </section>
           </div>
-
+          {createError && (
+            <p role="alert" className="px-gutter pb-3 text-sm text-destructive">
+              {createError}
+            </p>
+          )}
           <footer className="flex justify-center border-t border-border bg-background/50 p-gutter">
-            <Button type="submit" className="w-full sm:w-auto">
+            <Button
+              type="submit"
+              loading={isCreating}
+              className="w-full sm:w-auto"
+            >
               <Plus aria-hidden="true" className="size-4" />
               Create Room
             </Button>
