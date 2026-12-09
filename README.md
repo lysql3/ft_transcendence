@@ -177,6 +177,22 @@ make down-dev
 - **Database:** Connect via `localhost:5432` (`user: transcendence`, `db: transcendence_dev`)
 - **Adminer:** Visit `http://localhost:8080` and use `postgres` as the server with the development database credentials
 
+#### Optional development accounts
+
+Add these settings to your local `.env`, then run `make dev-d`. Use two distinct email addresses and passwords of 8 to 128 characters.
+
+```dotenv
+DEV_SEED_USERS=1
+DEV_SEED_USER_1_EMAIL=
+DEV_SEED_USER_1_PASSWORD=
+DEV_SEED_USER_2_EMAIL=
+DEV_SEED_USER_2_PASSWORD=
+```
+
+The seed creates missing accounts and makes both users friends with each other and with `dev_mira`, `dev_leon`, and `dev_zara`. Existing accounts keep their passwords and sign-in methods. The demo users have different Elo ratings and synthetic challenge progress.
+
+To sign in as the demo users, set `DEV_SEED_FAKE_PASSWORD` to a shared test password and use the username with `@ft-tra.example.test` as the email address. Run `make dev-d DEV_SKIP_OTP=1` for password-only testing with those placeholder addresses.
+
 ---
 
 ### Option B: Containerized Production (Docker Compose)

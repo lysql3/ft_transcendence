@@ -39,6 +39,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql://transcendence:devpassword@postgres:5432/transcendence}
       JUDGE0_URL: ${JUDGE0_URL:-http://judge0:2358}
       JUDGE0_AUTH_TOKEN: ${JUDGE0_AUTH_TOKEN:-judge0-dev-token}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     healthcheck:
       test:
         - CMD-SHELL

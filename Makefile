@@ -38,7 +38,7 @@ MAGENTA	= \033[35m
         prod prod-d prod-ready build-prod down-prod restart-prod logs-prod \
 	judge-up judge-down judge-net cgroup-check \
 	down clean fclean docker-clean init-env test test-e2e lint build-local \
-	db-up migrate-dev migrate-deploy host-backend psql
+	db-up migrate-dev migrate-deploy migrate-reset host-backend psql
 
 init-env:
 	@if [ ! -f .env ]; then \
@@ -79,7 +79,7 @@ migrate-status: db-up
 	$(LOAD_ENV) && cd backend && npx prisma migrate status
 
 migrate-reset: db-up
-	$(LOAD_ENV) && cd backend && npx prisma migrate reset
+	$(CMD_DEV) run --rm --no-deps --build backend-migrate ./node_modules/.bin/prisma migrate reset
 
 generate:
 	$(LOAD_ENV) && cd backend && npm run prisma:generate

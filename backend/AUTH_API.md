@@ -33,6 +33,8 @@ http://localhost:3000/api/auth/callback/github
 
 The frontend `callbackURL` is where Better Auth returns the browser after processing that callback. In production, register `<BETTER_AUTH_URL>/api/auth/callback/github` with GitHub and set `callbackURL` to an allowed frontend URL. GitHub OAuth is enabled only when both `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Google is shown in the current frontend UI but is not configured as a backend social provider yet.
 
+An existing email/password account can sign in with GitHub after a successful email OTP, provided GitHub reports the same email as verified. The first GitHub link fills in the avatar if the app account has no image. Accounts created with the development OTP skip flag can complete an OTP to verify their email before linking automatically.
+
 The `GET /api/users/me` response has this shape:
 
 ```json
@@ -56,7 +58,7 @@ The `GET /api/users/me` response has this shape:
 
 ### Backend setup
 
-By default, new password sign-ins, email signups, and GitHub sign-ins all require a six-digit code sent to the account's email address. Better Auth issues the authenticated session after code verification. The pending sign-in uses a signed, HTTP-only cookie and a record in the existing `verification` table. Existing sessions remain valid until they expire or the user signs out.
+By default, new password sign-ins, email signups, and GitHub sign-ins all require a six-digit code sent to the account's email address. Successfully entering the code marks that email as verified and completes the sign-in. The pending sign-in uses a signed, HTTP-only cookie and a record in the existing `verification` table. Existing sessions remain valid until they expire or the user signs out.
 
 For local development while the verification page is pending, run `make dev-d DEV_SKIP_OTP=1` or `make dev-mock DEV_SKIP_OTP=1`. For an already running dev stack, use `make restart-backend DEV_SKIP_OTP=1`. The flag only applies when `NODE_ENV=development`. To test OTP again, recreate the dev backend with `make restart-backend DEV_SKIP_OTP=0` and sign out before starting a new sign-in.
 
