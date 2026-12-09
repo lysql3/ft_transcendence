@@ -13,6 +13,18 @@ import { RealtimeService } from '../realtime/realtime.service.js';
 import { CreateRoomDto } from './dto/create-room.dto.js';
 
 type Tx = Prisma.TransactionClient;
+const publicMemberSelect = {
+	userId: true,
+	joinedAt: true,
+	user: {
+		select: {
+			id: true,
+			username: true,
+			image: true,
+			profile: { select: { elo: true } },
+		},
+	},
+} satisfies Prisma.RoomMemberSelect;
 
 @Injectable()
 export class RoomService {
@@ -114,7 +126,7 @@ export class RoomService {
 
 			return tx.room.findUniqueOrThrow({
 				where: { id: current.id },
-				include: { members: true },
+				include: { members: { select: publicMemberSelect, orderBy: { joinedAt: 'asc' } } }
 			});
 		});
 
@@ -143,7 +155,7 @@ export class RoomService {
 			return tx.room.update({
 				where: { id: roomId },
 				data: { status: 'in_progress', startedAt, endsAt },
-				include: { members: true },
+				include: { members: { select: publicMemberSelect, orderBy: { joinedAt: 'asc' } } }
 			});
 		});
 
@@ -203,12 +215,15 @@ export class RoomService {
 	}
 
 	async findOneByCode(code: string) {
-		const room = await this.prisma.room.findUnique({
-			where: { code },
-			include: { members: true, problem: { select: { title: true, slug: true } } },
-		});
-		if (!room) throw new NotFoundException('Room not found');
-		return room;
+	const room = await this.prisma.room.findUnique({
+		where: { code },
+		include: {
+			members: { select: publicMemberSelect, orderBy: { joinedAt: 'asc' } },
+			problem: { select: { id: true, title: true, slug: true, difficulty: true } },
+		},
+	});
+	if (!room) throw new NotFoundException('Room not found');
+	return room;
 	}
 
 	list() {
