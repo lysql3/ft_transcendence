@@ -7,7 +7,6 @@ import { Dropdown } from "@/components/ui/DropDown";
 import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
 import {
   Settings,
-  Bell,
   ChevronDown,
   Code,
   Home,
@@ -18,6 +17,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { NotificationPopover } from "@/features/notifications/components/NotificationPopover";
 import { authClient } from "@/features/auth/lib/authClient";
 
 export type NavLink = {
@@ -168,21 +168,6 @@ function GuestNavBar() {
 
 /* ---------------------------------- User ---------------------------------- */
 
-function NotificationButton({ hasUnread = true }: { hasUnread?: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-label={hasUnread ? "Notifications (unread)" : "Notifications"}
-      className="relative cursor-pointer rounded-ui p-2 text-muted-foreground transition-colors duration-(--duration) ease-ui hover:text-accent"
-    >
-      <Bell className="size-5" />
-      {hasUnread && (
-        <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent shadow-glow" />
-      )}
-    </button>
-  );
-}
-
 function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
   const navigate = useNavigate();
   const { data: session } = authClient.useSession();
@@ -269,7 +254,7 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
     <header className="sticky top-0 z-50 border-b border-border bg-background/20 backdrop-blur-glass transition-colors duration-(--duration) ease-ui">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-page items-center gap-gutter px-gutter py-4"
+        className="relative mx-auto flex max-w-page items-center gap-gutter px-gutter py-4"
       >
         <Link to="/" aria-label="CodeArena home" className="shrink-0">
           <Logo />
@@ -281,7 +266,7 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">
-          <NotificationButton />
+          <NotificationPopover />
 
           <Dropdown
             align="right"
