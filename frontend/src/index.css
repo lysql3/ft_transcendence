@@ -612,6 +612,13 @@
   }
 
   /* Tech-styled custom scrollbar */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) var(--bg-primary);
+    }
+  }
+
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
