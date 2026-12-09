@@ -10,36 +10,124 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ThemedBackground } from "@/components/ui/ThemedBackground";
 import { authClient } from "@/features/auth/lib/authClient";
+import { cn } from "@/lib/cn";
 import { getIdenticonUrl } from "@/lib/identicon";
 import type { RoomPreviewSettings } from "./RoomSettings";
+import { useEffect, useState } from "react";
+import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
+import { getSocket } from "@/lib/socket";
 
 const sampleFriends = ["bytefox", "stackpilot", "loopmint", "bitforge"];
-const samplePlayers = [
-  "nullbyte",
-  "hexleaf",
-  "codeflux",
-  "bitshift",
-  "stackwave",
-  "arrayfox",
-];
 
 export default function RoomPage() {
+  const [exitError, setExitError] = useState("");
+  const [isExiting, setIsExiting] = useState(false);
   const { state } = useLocation();
   const { data: session } = authClient.useSession();
-  const settings = state as (RoomPreviewSettings & { code?: string }) | null;
+  const settings = state as
+    | (RoomPreviewSettings & {
+        code?: string;
+        id?: number;
+        creatorId?: string;
+        members?: { userId: string }[];
+      })
+    | null;
+  const navigate = useNavigate();
+  const roomId = settings?.id;
+  const [members, setMembers] = useState(() => settings?.members ?? []);
+
+  useEffect(() => {
+    if (roomId == null) return;
+
+    const socket = getSocket();
+
+    function subscribe() {
+      socket.emit("room:subscribe", { roomId });
+    }
+
+    function handleRoomClosed(event: { roomId: number }) {
+      if (event.roomId !== roomId) return;
+      navigate("/dashboard", { replace: true });
+    }
+
+    function handleMemberJoined(event: { roomId: number; userId: string }) {
+      if (event.roomId !== roomId) return;
+
+      setMembers((current) => {
+        if (current.some(({ userId }) => userId === event.userId)) return current;
+        return [...current, { userId: event.userId }];
+      });
+    }
+
+    function handleMemberLeft(event: { roomId: number; userId: string }) {
+      if (event.roomId !== roomId) return;
+
+      setMembers((current) =>
+        current.filter(({ userId }) => userId !== event.userId),
+      );
+    }
+
+    socket.on("connect", subscribe);
+    socket.on("room:closed", handleRoomClosed);
+    socket.on("room:member_joined", handleMemberJoined);
+    socket.on("room:member_left", handleMemberLeft);
+    if (socket.connected) subscribe();
+
+    return () => {
+      socket.off("connect", subscribe);
+      socket.off("room:closed", handleRoomClosed);
+      socket.off("room:member_joined", handleMemberJoined);
+      socket.off("room:member_left", handleMemberLeft);
+      if (socket.connected) {
+        socket.emit("room:unsubscribe", { roomId });
+      }
+    };
+  }, [roomId, navigate]);
+
   if (!settings) return <Navigate to="/dashboard" replace />;
 
-  const host = session?.user.username ?? "Player";
+  const isHost = Boolean(
+    settings.creatorId && settings.creatorId === session?.user.id,
+  );
+
+  async function handleExitRoom() {
+    if (settings?.id == null || isExiting) return;
+
+    const roomUrl = `/api/room/${settings.id}`;
+    setExitError("");
+    setIsExiting(true);
+    try {
+      const response = await fetch(isHost ? roomUrl : `${roomUrl}/leave`, {
+        method: isHost ? "DELETE" : "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        setExitError(
+          await readApiErrorMessage(response, "Could not exit room."),
+        );
+        return;
+      }
+
+      navigate("/dashboard", { replace: true });
+    } catch {
+      setExitError(
+        "Could not confirm that you exited the room. Please try again.",
+      );
+    } finally {
+      setIsExiting(false);
+    }
+  }
+
   const VisibilityIcon = settings.visibility === "public" ? Globe : Lock;
-  const guests = samplePlayers.slice(0, settings.maxPlayers - 1);
-  const playerCount = guests.length + 1;
-  const openSlots = settings.maxPlayers - playerCount;
+  const playerCount = members.length;
+  const openSlots = Math.max(0, settings.maxPlayers - playerCount);
 
   return (
     <ThemedBackground pattern="dashboard">
@@ -101,36 +189,32 @@ export default function RoomPage() {
                 </span>
               </div>
               <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                <li className="grid min-w-0 justify-items-center gap-2 rounded-ui border border-accent/30 bg-accent/5 p-2">
-                  <Avatar
-                    name={host}
-                    src={session?.user.image}
-                    fallbackSrc={getIdenticonUrl(host)}
-                    className="size-11"
-                  />
-                  <p
-                    className="max-w-full truncate text-xs font-semibold"
-                    title={host}
-                  >
-                    {host}
-                    <span className="sr-only"> (host)</span>
-                  </p>
-                </li>
-                {guests.map((guest) => (
-                  <li
-                    key={guest}
-                    className="grid min-w-0 justify-items-center gap-2 rounded-ui border border-border bg-background/50 p-2"
-                  >
-                    <Avatar
-                      name={guest}
-                      fallbackSrc={getIdenticonUrl(guest)}
-                      className="size-11"
-                    />
-                    <p className="max-w-full truncate text-xs" title={guest}>
-                      {guest}
-                    </p>
-                  </li>
-                ))}
+                {members.map(({ userId }, index) => {
+                  const memberIsHost = userId === settings.creatorId;
+                  const ownProfile = session?.user.id === userId ? session.user : undefined;
+                  const name = ownProfile?.username ?? (memberIsHost ? "Host" : `Player ${index + 1}`);
+
+                  return (
+                    <li
+                      key={userId}
+                      className={cn(
+                        "grid min-w-0 justify-items-center gap-2 rounded-ui border p-2",
+                        memberIsHost ? "border-accent/30 bg-accent/5" : "border-border bg-background/50",
+                      )}
+                    >
+                      <Avatar
+                        name={name}
+                        src={ownProfile?.image}
+                        fallbackSrc={getIdenticonUrl(ownProfile?.username, userId)}
+                        className="size-11"
+                      />
+                      <p className="max-w-full truncate text-xs" title={name}>
+                        {name}
+                        {memberIsHost && ownProfile?.username && <span className="sr-only"> (host)</span>}
+                      </p>
+                    </li>
+                  );
+                })}
                 {Array.from({ length: openSlots }, (_, index) => (
                   <li
                     key={index}
@@ -213,7 +297,24 @@ export default function RoomPage() {
               <Code aria-hidden="true" className="size-4" />
               Start Coding
             </Button>
+            {settings.id != null && settings.creatorId && session?.user.id && (
+              <Button
+                variant="outline"
+                loading={isExiting}
+                onClick={handleExitRoom}
+              >
+                {isHost ? "Close Room" : "Leave Room"}
+              </Button>
+            )}
           </footer>
+          {exitError && (
+            <p
+              role="alert"
+              className="px-gutter pb-3 text-center text-sm text-destructive"
+            >
+              {exitError}
+            </p>
+          )}
         </Card>
       </main>
     </ThemedBackground>

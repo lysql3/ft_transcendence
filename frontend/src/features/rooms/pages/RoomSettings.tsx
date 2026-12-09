@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/Input";
 import { Popup } from "@/components/ui/Popup";
 import { useState, useEffect } from "react";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
-import { listProblems, type ProblemPage } from "@/features/challenges/lib/problemApi";
+import {
+  listProblems,
+  type ProblemPage,
+} from "@/features/challenges/lib/problemApi";
 import type { ChallengeSummary } from "@/features/challenges/types/challenge";
 
 type RoomSettingsProps = {
@@ -53,11 +56,15 @@ export function RoomSettings({ open, onClose }: RoomSettingsProps) {
   const [isCreating, setIsCreating] = useState(false);
   const [challengePage, setChallengePage] = useState(1);
   const [problemPage, setProblemPage] = useState<ProblemPage | null>(null);
-  const [selectedProblem, setSelectedProblem] = useState<ChallengeSummary | null>(null);
+  const [selectedProblem, setSelectedProblem] =
+    useState<ChallengeSummary | null>(null);
   const [problemsError, setProblemsError] = useState("");
   const problems = problemPage?.page === challengePage ? problemPage.items : [];
-  const pageCount = problemPage ? Math.max(1, Math.ceil(problemPage.total / problemPage.limit)) : 1;
-  const isLoadingProblems = problemPage?.page !== challengePage && !problemsError;
+  const pageCount = problemPage
+    ? Math.max(1, Math.ceil(problemPage.total / problemPage.limit))
+    : 1;
+  const isLoadingProblems =
+    problemPage?.page !== challengePage && !problemsError;
 
   function goToChallengePage(page: number) {
     setProblemsError("");
@@ -129,7 +136,13 @@ export function RoomSettings({ open, onClose }: RoomSettingsProps) {
 
       onClose();
       navigate("/room", {
-        state: { ...settings, code: room.code, id: room.id },
+        state: {
+          ...settings,
+          code: room.code,
+          id: room.id,
+          creatorId: room.creatorId,
+          members: room.members,
+        },
       });
     } catch {
       setCreateError("Could not confirm room creation. Please try again.");
@@ -237,11 +250,12 @@ export function RoomSettings({ open, onClose }: RoomSettingsProps) {
                 <Code aria-hidden="true" className="size-4 text-accent" />
                 Challenges
               </h3>
-              {selectedProblem && !problems.some(({ id }) => id === selectedProblem.id) && (
-                <p className="mb-2 text-xs text-muted-foreground">
-                  Selected challenge: {selectedProblem.title}
-                </p>
-              )}
+              {selectedProblem &&
+                !problems.some(({ id }) => id === selectedProblem.id) && (
+                  <p className="mb-2 text-xs text-muted-foreground">
+                    Selected challenge: {selectedProblem.title}
+                  </p>
+                )}
               {problemsError && (
                 <p role="alert" className="mb-2 text-xs text-destructive">
                   {problemsError}
@@ -281,17 +295,19 @@ export function RoomSettings({ open, onClose }: RoomSettingsProps) {
                               onChange={() => setSelectedProblem(null)}
                               className="peer sr-only"
                             />
-                            <Check aria-hidden="true" className="invisible size-4 shrink-0 text-accent peer-checked:visible" />
-                            <span className="peer-checked:text-accent">Random problem</span>
+                            <Check
+                              aria-hidden="true"
+                              className="invisible size-4 shrink-0 text-accent peer-checked:visible"
+                            />
+                            <span className="peer-checked:text-accent">
+                              Random problem
+                            </span>
                           </label>
                         </td>
                       </tr>
                       {problems.map((problem) => (
                         <tr key={problem.id} className={challengeRowClass}>
-                          <th
-                            scope="row"
-                            className="text-left font-medium"
-                          >
+                          <th scope="row" className="text-left font-medium">
                             <label className={challengeLabelClass}>
                               <input
                                 type="radio"
@@ -301,12 +317,19 @@ export function RoomSettings({ open, onClose }: RoomSettingsProps) {
                                 onChange={() => setSelectedProblem(problem)}
                                 className="peer sr-only"
                               />
-                              <Check aria-hidden="true" className="invisible size-4 shrink-0 text-accent peer-checked:visible" />
-                              <span className="peer-checked:text-accent">{problem.title}</span>
+                              <Check
+                                aria-hidden="true"
+                                className="invisible size-4 shrink-0 text-accent peer-checked:visible"
+                              />
+                              <span className="peer-checked:text-accent">
+                                {problem.title}
+                              </span>
                             </label>
                           </th>
                           <td className="px-3 py-2 text-right">
-                            <span className={`inline-block rounded-ui border px-1.5 py-0.5 text-xs ${difficultyStyles[problem.difficulty]}`}>
+                            <span
+                              className={`inline-block rounded-ui border px-1.5 py-0.5 text-xs ${difficultyStyles[problem.difficulty]}`}
+                            >
                               {problem.difficulty}
                             </span>
                           </td>
@@ -328,8 +351,13 @@ export function RoomSettings({ open, onClose }: RoomSettingsProps) {
                     >
                       Previous
                     </Button>
-                    <span role="status" className="text-xs text-muted-foreground">
-                      {isLoadingProblems ? "Loading challenges…" : `Page ${challengePage} of ${pageCount}`}
+                    <span
+                      role="status"
+                      className="text-xs text-muted-foreground"
+                    >
+                      {isLoadingProblems
+                        ? "Loading challenges…"
+                        : `Page ${challengePage} of ${pageCount}`}
                     </span>
                     <Button
                       variant="outline"
