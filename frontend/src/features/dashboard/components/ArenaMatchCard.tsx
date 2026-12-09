@@ -1,17 +1,24 @@
+import { useState, type SubmitEvent } from "react";
 import { LogIn, Plus, Swords } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-} from "@/components/ui/Card";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { RoomSettings } from "@/features/rooms/pages/RoomSettings";
 import { PublicRoomsTable } from "./PublicRoomsTable";
+import { useJoinRoom } from "../hooks/useJoinRoom";
 
 export function ArenaMatchCard() {
   const [isRoomSettingsOpen, setIsRoomSettingsOpen] = useState(false);
+  const { joinRoom, isJoining, joinError } = useJoinRoom();
+
+  function handleJoinRoom(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const values = new FormData(event.currentTarget);
+    const code = String(values.get("code") ?? "").trim();
+
+    void joinRoom(code, "form");
+  }
 
   return (
     <Card
@@ -45,16 +52,32 @@ export function ArenaMatchCard() {
             <LogIn aria-hidden="true" className="size-4 text-accent" />
             Join Room
           </h3>
-          <div className="grid w-full gap-2 @sm:grid-cols-[minmax(0,1fr)_auto] @sm:items-end">
+          <form
+            onSubmit={handleJoinRoom}
+            className="grid w-full gap-2 @sm:grid-cols-[minmax(0,1fr)_auto] @sm:items-end"
+          >
             <Input
+              name="code"
               label="Room code"
               placeholder="Enter room code"
               autoComplete="off"
+              required
             />
-            <Button variant="outline">Join Room</Button>
-          </div>
+            <Button type="submit" variant="outline" disabled={isJoining}>
+              Join Room
+            </Button>
+          </form>
+          {joinError?.source === "form" && (
+            <p role="alert" className="text-sm text-destructive">
+              {joinError.message}
+            </p>
+          )}
         </div>
-        <PublicRoomsTable />
+        <PublicRoomsTable
+          onJoinRoom={(code) => joinRoom(code, "table")}
+          isJoining={isJoining}
+          joinError={joinError?.source === "table" ? joinError.message : undefined}
+        />
       </CardContent>
 
       <RoomSettings
