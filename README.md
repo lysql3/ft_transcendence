@@ -219,6 +219,8 @@ make down-prod
 - **API Endpoint:** Visit `https://localhost:443/api/health`
 - **Proxy check:** Visit `https://localhost:443/api/whoami` to inspect the trusted client IP, protocol, and secure flag
 
+Set `PROD_PUBLIC_URL` in `.env` to the browser-facing HTTPS origin if you use a custom hostname or HTTPS port. For GitHub sign-in, open the OAuth app whose Client ID matches `GITHUB_CLIENT_ID` and add `https://localhost/api/auth/callback/github` under **Authorization callback URL**. For a custom origin, use that origin followed by `/api/auth/callback/github`. Keep the existing development callback if the same OAuth app serves both stacks. [GitHub OAuth app settings](https://github.com/settings/developers)
+
 ---
 
 ### Option C: Local Development (Bare Metal / Host Machine)

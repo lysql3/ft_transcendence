@@ -31,7 +31,7 @@ The signup form sends `name` and `username` from its username field. The usernam
 http://localhost:3000/api/auth/callback/github
 ```
 
-The frontend `callbackURL` is where Better Auth returns the browser after processing that callback. In production, register `<BETTER_AUTH_URL>/api/auth/callback/github` with GitHub and set `callbackURL` to an allowed frontend URL. GitHub OAuth is enabled only when both `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Google is shown in the current frontend UI but is not configured as a backend social provider yet.
+The frontend `callbackURL` is where Better Auth returns the browser after processing that callback. Docker production uses `PROD_PUBLIC_URL` as the public auth origin. Register `https://localhost/api/auth/callback/github` with GitHub for the default origin, or use your configured `PROD_PUBLIC_URL` followed by `/api/auth/callback/github`. Set `callbackURL` to an allowed frontend URL. GitHub OAuth is enabled only when both `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Google is shown in the current frontend UI but is not configured as a backend social provider yet.
 
 An existing email/password account can sign in with GitHub after a successful email OTP, provided GitHub reports the same email as verified. The first GitHub link fills in the avatar if the app account has no image. Accounts created with the development OTP skip flag can complete an OTP to verify their email before linking automatically.
 
