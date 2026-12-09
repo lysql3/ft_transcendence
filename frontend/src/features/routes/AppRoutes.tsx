@@ -9,6 +9,7 @@ import Dashboard from "@/features/dashboard/DashboardPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import ChallengesPage from "@/features/challenges/pages/ChallengesPage";
 import LeaderboardPage from "@/features/leaderboard/pages/LeaderboardPage";
+import RoomPage from "@/features/rooms/pages/RoomPage";
 import ChallengePage from "@/features/challenges/pages/ChallengePage";
 import SettingsPage from "../settings/pages/SettingsPage";
 import ChooseUsernamePage from "../auth/pages/ChooseUsernamePage";
@@ -60,6 +61,7 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/choose-username" element={<ChooseUsernamePage />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/room" element={<RoomPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/profile/:username" element={<ProfilePage />} />
         <Route path="/challenges" element={<ChallengesPage />} />

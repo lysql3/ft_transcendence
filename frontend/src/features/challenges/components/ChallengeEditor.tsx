@@ -127,7 +127,7 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
     <Card
       variant="solid"
       padding="none"
-      className="flex h-[85dvh] min-h-[32rem] min-w-0 flex-col overflow-hidden"
+      className="flex h-[75dvh] min-h-[32rem] min-w-0 flex-col overflow-hidden"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
         <span className="text-sm text-foreground">Solution</span>
