@@ -23,9 +23,17 @@ import { useEffect, useState } from "react";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 import { getSocket } from "@/lib/socket";
 
-const sampleFriends = ["bytefox", "stackpilot", "loopmint", "bitforge"];
+type LobbyFriend = {
+  user: {
+    id: string;
+    username: string | null;
+    image: string | null;
+  };
+};
 
 export default function RoomPage() {
+  const [friends, setFriends] = useState<LobbyFriend[]>([]);
+  const [friendsStatus, setFriendsStatus] = useState<"loading" | "ready" | "error">("loading");
   const [exitError, setExitError] = useState("");
   const [isExiting, setIsExiting] = useState(false);
   const { state } = useLocation();
@@ -60,7 +68,8 @@ export default function RoomPage() {
       if (event.roomId !== roomId) return;
 
       setMembers((current) => {
-        if (current.some(({ userId }) => userId === event.userId)) return current;
+        if (current.some(({ userId }) => userId === event.userId))
+          return current;
         return [...current, { userId: event.userId }];
       });
     }
@@ -89,6 +98,31 @@ export default function RoomPage() {
       }
     };
   }, [roomId, navigate]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadFriends() {
+      try {
+        const response = await fetch("/api/friends", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const data: LobbyFriend[] = await response.json();
+        if (controller.signal.aborted) return;
+        setFriends(data);
+        setFriendsStatus("ready");
+      } catch {
+        if (!controller.signal.aborted) setFriendsStatus("error");
+      }
+    }
+
+    void loadFriends();
+    return () => controller.abort();
+  }, []);
 
   if (!settings) return <Navigate to="/dashboard" replace />;
 
@@ -127,6 +161,9 @@ export default function RoomPage() {
 
   const VisibilityIcon = settings.visibility === "public" ? Globe : Lock;
   const playerCount = members.length;
+  const availableFriends = friends.filter(
+    ({ user }) => !members.some(({ userId }) => userId === user.id),
+  );
   const openSlots = Math.max(0, settings.maxPlayers - playerCount);
 
   return (
@@ -191,26 +228,36 @@ export default function RoomPage() {
               <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                 {members.map(({ userId }, index) => {
                   const memberIsHost = userId === settings.creatorId;
-                  const ownProfile = session?.user.id === userId ? session.user : undefined;
-                  const name = ownProfile?.username ?? (memberIsHost ? "Host" : `Player ${index + 1}`);
+                  const ownProfile =
+                    session?.user.id === userId ? session.user : undefined;
+                  const name =
+                    ownProfile?.username ??
+                    (memberIsHost ? "Host" : `Player ${index + 1}`);
 
                   return (
                     <li
                       key={userId}
                       className={cn(
                         "grid min-w-0 justify-items-center gap-2 rounded-ui border p-2",
-                        memberIsHost ? "border-accent/30 bg-accent/5" : "border-border bg-background/50",
+                        memberIsHost
+                          ? "border-accent/30 bg-accent/5"
+                          : "border-border bg-background/50",
                       )}
                     >
                       <Avatar
                         name={name}
                         src={ownProfile?.image}
-                        fallbackSrc={getIdenticonUrl(ownProfile?.username, userId)}
+                        fallbackSrc={getIdenticonUrl(
+                          ownProfile?.username,
+                          userId,
+                        )}
                         className="size-11"
                       />
                       <p className="max-w-full truncate text-xs" title={name}>
                         {name}
-                        {memberIsHost && ownProfile?.username && <span className="sr-only"> (host)</span>}
+                        {memberIsHost && ownProfile?.username && (
+                          <span className="sr-only"> (host)</span>
+                        )}
                       </p>
                     </li>
                   );
@@ -244,35 +291,67 @@ export default function RoomPage() {
                 Invite Friends
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Sample friends · Invites unavailable in preview
+                Invites unavailable for now.
               </p>
-              <ul className="mt-3 grid grid-cols-2 gap-2">
-                {sampleFriends.map((friend) => (
-                  <li
-                    key={friend}
-                    className="grid min-w-0 justify-items-center gap-1.5 rounded-ui border border-border bg-background/50 p-2"
-                  >
-                    <div className="relative">
-                      <Avatar
-                        name={friend}
-                        fallbackSrc={getIdenticonUrl(friend)}
-                        className="size-10"
-                      />
-                      <button
-                        type="button"
-                        disabled
-                        aria-label={`Invite ${friend}`}
-                        className="absolute -right-1 -bottom-1 grid size-5 cursor-not-allowed place-items-center rounded-ui border border-border bg-popover text-muted-foreground"
-                      >
-                        <Plus aria-hidden="true" className="size-3.5" />
-                      </button>
-                    </div>
-                    <p className="max-w-full truncate text-xs" title={friend}>
-                      {friend}
-                    </p>
-                  </li>
-                ))}
+              {(friendsStatus !== "ready" || friends.length === 0) && (
+                <p
+                  role={friendsStatus === "error" ? "alert" : "status"}
+                  className={cn(
+                    "mt-3 rounded-ui border border-dashed border-border px-3 py-4 text-center text-xs",
+                    friendsStatus === "error" ? "text-destructive" : "text-muted-foreground",
+                  )}
+                >
+                  {friendsStatus === "loading" && "Loading friends…"}
+                  {friendsStatus === "error" && "Could not load friends."}
+                  {friendsStatus === "ready" && "No accepted friends yet."}
+                </p>
+              )}
+              <ul className="mt-3 grid grid-cols-2 gap-2 empty:hidden">
+                {availableFriends.map(({ user }) => {
+                  const friend = user.username ?? "Player";
+
+                  return (
+                    <li
+                      key={user.id}
+                      className="grid min-w-0 justify-items-center gap-1.5 rounded-ui border border-border bg-background/50 p-2"
+                    >
+                      <div className="relative">
+                        <Avatar
+                          name={friend}
+                          src={user.image}
+                          fallbackSrc={getIdenticonUrl(user.username, user.id)}
+                          className="size-10"
+                        />
+                        <button
+                          type="button"
+                          disabled
+                          aria-label={`Invite ${friend}`}
+                          className="absolute -right-1 -bottom-1 grid size-5 cursor-not-allowed place-items-center rounded-ui border border-border bg-popover text-muted-foreground"
+                        >
+                          <Plus aria-hidden="true" className="size-3.5" />
+                        </button>
+                      </div>
+                      <p className="max-w-full truncate text-xs" title={friend}>
+                        {friend}
+
+                      </p>
+                    </li>
+                  );
+                })}
               </ul>
+              {friends.length > 0 && availableFriends.length === 0 && (
+                <div
+                  role="status"
+                  className="mt-3 grid justify-items-center gap-2 rounded-ui border border-dashed border-border bg-background/50 px-3 py-4 text-center"
+                >
+                  <span className="grid size-8 place-items-center rounded-ui bg-accent/10 text-accent">
+                    <Users aria-hidden="true" className="size-4" />
+                  </span>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    All your friends are already in the room.
+                  </p>
+                </div>
+              )}
             </Card>
           </div>
           <footer className="flex flex-wrap items-center justify-center gap-3 border-t border-border bg-background/50 p-gutter">
