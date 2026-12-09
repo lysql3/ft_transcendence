@@ -1,0 +1,11 @@
+{
+  "title": "Sum of Two",
+  "slug": "sum-of-two",
+  "difficulty": "easy",
+  "tags": ["math"],
+  "description": "## Input\n\nTwo space-separated integers between -1000 and 1000.\n\n## Output\n\nPrint the sum of the two integers.",
+  "testCases": [
+    { "input": "38 -6\n", "expectedOutput": "32\n", "isHidden": false },
+    { "input": "-7 -3\n", "expectedOutput": "-10\n", "isHidden": true }
+  ]
+}

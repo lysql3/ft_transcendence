@@ -1,0 +1,11 @@
+{
+  "title": "Even or Odd",
+  "slug": "even-or-odd",
+  "difficulty": "easy",
+  "tags": ["math"],
+  "description": "## Input\n\nOne integer between -1000 and 1000.\n\n## Output\n\nPrint `even` if the integer is even, or `odd` otherwise.",
+  "testCases": [
+    { "input": "-2\n", "expectedOutput": "even\n", "isHidden": false },
+    { "input": "11\n", "expectedOutput": "odd\n", "isHidden": true }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Maximum of Two",
+  "slug": "maximum-of-two",
+  "difficulty": "easy",
+  "tags": ["math"],
+  "description": "## Input\n\nTwo space-separated integers between -1000 and 1000.\n\n## Output\n\nPrint the larger integer.",
+  "testCases": [
+    { "input": "-2 4\n", "expectedOutput": "4\n", "isHidden": false },
+    { "input": "9 -5\n", "expectedOutput": "9\n", "isHidden": true }
+  ]
+}

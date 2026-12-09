@@ -58,6 +58,26 @@ services:
     networks:
       - ft_tra_networks
   # ---------------------------------------end
+  dev-user-seed:
+    image: ${COMPOSE_PROJECT_NAME}-backend-migrate
+    pull_policy: never
+    restart: "no"
+    command: ["./node_modules/.bin/tsx", "prisma/seed-dev-users.ts"]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DEV_SEED_USERS: ${DEV_SEED_USERS:-0}
+      DEV_SEED_USER_1_EMAIL: ${DEV_SEED_USER_1_EMAIL:-}
+      DEV_SEED_USER_1_PASSWORD: ${DEV_SEED_USER_1_PASSWORD:-}
+      DEV_SEED_USER_2_EMAIL: ${DEV_SEED_USER_2_EMAIL:-}
+      DEV_SEED_USER_2_PASSWORD: ${DEV_SEED_USER_2_PASSWORD:-}
+      DEV_SEED_FAKE_PASSWORD: ${DEV_SEED_FAKE_PASSWORD:-}
+    depends_on:
+      problem-seed:
+        condition: service_completed_successfully
+    networks:
+      - ft_tra_networks
+
   frontend:
     build:
       context: ./frontend
@@ -65,7 +85,7 @@ services:
     init: true
     restart: "no"
     depends_on:
-      problem-seed:
+      dev-user-seed:
         condition: service_completed_successfully
     # depends_on:
     #   backend:
