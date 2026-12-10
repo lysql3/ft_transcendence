@@ -15,7 +15,7 @@ This audit uses the local `develop` checkout at `7acc0cd` and the locally availa
 | Custom design system | IV.1 · Minor | 1 | Shared UI components and theme tokens. [Components](frontend/src/components/ui) · [Theme](frontend/src/index.css) | Show at least 10 reusable components and consistent styling across screens. |
 | Advanced search | IV.1 · Minor | 1 | Challenge title search, tag filters, sorting, and server-side pagination. [Challenge table](frontend/src/features/challenges/components/ChallengeTable.tsx) · [Catalog queries](backend/src/problem/problem.service.ts) | Seed at least six demo challenges. Show search, filters, sorting, and a second page with suitable fixtures. |
 | **Core candidate subtotal** | **3 majors + 3 minors** | **9** | | |
-| GitHub OAuth 2.0 | IV.3 · Minor | 1 | The frontend and backend are wired. [Auth configuration](backend/src/auth.ts) · [GitHub button](frontend/src/features/auth/components/GitHubSignInButton.tsx) | Verify first and returning sign-ins with the configured production callback. Included in the route below. |
+| GitHub OAuth 2.0 | IV.3 · Minor | 1 | Implemented. First-time signup and returning sign-in use the same GitHub OAuth flow. Signing in again with the same GitHub account opens the same app account. [Auth configuration](backend/src/auth.ts) · [GitHub button](frontend/src/features/auth/components/GitHubSignInButton.tsx) | Demo both cases on the evaluation deployment to validate the single module point. |
 | Complete 2FA | IV.3 · Minor | 1 | Email OTP runs through Brevo for email and GitHub sign-in. [Auth flow](backend/AUTH_API.md#mandatory-email-two-factor-authentication) | Verify delivery, expiry, incorrect codes, resend limits, and session creation only after a valid code. Confirm the evaluation accepts the flow for this module. Reserve point. |
 
 ## What the Arena needs
@@ -30,11 +30,13 @@ This audit uses the local `develop` checkout at `7acc0cd` and the locally availa
 
 ## Route to 125%
 
+The 9-point core subtotal covers the six § IV.1 modules. The existing GitHub OAuth module earns one point under § IV.3 when validated, bringing the total to 10.
+
 | Milestone | Subject | Add | Total | Done when |
 | --- | --- | ---: | ---: | --- |
 | Core modules above | IV.1 | 9 | **9** | All six core modules pass their demos. |
-| GitHub OAuth | IV.3 · Minor | 1 | **10** | The production sign-in demo works for new and returning users. |
-| Standard user management | IV.3 · Major | 2 | **12** | Users can edit profiles, upload an avatar with a default available, add friends, and see friends going online and offline, including with multiple tabs. The profile and friends features exist. The upload endpoint and presence are open. |
+| GitHub OAuth 2.0 (implemented) | IV.3 · Minor | 1 | **10** | The live demo passes with the deployment's GitHub callback and email OTP configured. [Authentication setup](backend/AUTH_API.md#active-endpoints) |
+| Standard user management | IV.3 · Major | 2 | **12** | Profile edits, avatar upload with a default fallback, and friends are implemented. Add friend presence, including multiple tabs. Demo avatar upload and persistence after reload, then show a friend's online and offline status changing. [Image API](backend/IMAGE_API.md) |
 | Complete web game | IV.6 · Major | 2 | **14 (100%)** | Two players start in one room, compete live under documented rules, and see the same persisted outcome. |
 | Remote players | IV.6 · Major | 2 | **16** | Players on two computers play the same match and recover cleanly after a network interruption. |
 | Multiplayer with 3+ players | IV.6 · Major | 2 | **18** | Three or more compete fairly with synchronized state. Also run the product's eight-player boundary demo. |
@@ -57,7 +59,7 @@ Use the same room lifecycle and rules for the 2-, 3-, and 8-player demos. If the
 | Where | What still needs to be written or verified |
 | --- | --- |
 | [Root README](README.md) | Put the required italicized 42 credit line first using confirmed logins. Add team roles and responsibilities, project management practices and tools, feature and module owners, individual contributions, and the complete AI-use disclosure. Update module status and evidence after demos. |
-| [Backend API](backend/BACKEND_DOCS.md) and [auth contract](backend/AUTH_API.md) | Record the final room snapshot and event payloads, rules and finish behavior, room submission and results contracts, avatar upload, presence, and authorized seed workflow as they land. |
+| [Backend API](backend/BACKEND_DOCS.md) and [auth contract](backend/AUTH_API.md) | Record the final room snapshot and event payloads, rules and finish behavior, room submission and results contracts, presence, and authorized seed workflow as they land. |
 | [Test backlog](backend/TESTING_TODO.md) | Keep current REST and Socket.IO tests aligned with the merged contracts. Record passing test coverage and 2-, 3-, and 8-player evaluation steps after running them. |
 | [Setup and contribution guides](CONTRIBUTING.md) | Validate instructions from a clean checkout. Record the evaluation origin, configured prerequisites, agreed merge and release targets, required checks, deployment steps, and database-aware rollback. |
 

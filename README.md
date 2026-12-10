@@ -13,7 +13,7 @@ The 42 ft_transcendence v21.2 subject requires **14 validated points for 100%** 
 | Milestone | Candidate total |
 | --- | ---: |
 | Frameworks, real-time features, user interaction, ORM, design system, and advanced search | 9 |
-| Add a verified GitHub OAuth demo and complete standard user management | 12 |
+| Demo the existing GitHub sign-in (+1) and complete standard user management (+2) | 12 |
 | Complete a live two-player Arena game in the shared 2–8-player room flow | 14 |
 | Verify remote play and fair, synchronized play with three or more players | 18 |
 | Show real match history, game statistics, progression, and leaderboard updates | 19 |
@@ -121,6 +121,8 @@ sed -i "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=$(openssl rand -base64 32)|"
 
 Keep `.env` local. The secret signs sessions and changing it invalidates
 existing sessions.
+
+Uploaded avatars use persistent storage. Compose defaults to `./data/avatars/dev` and `./data/avatars/prod` when started through Make. Set `AVATAR_HOST_DIR` to choose a different host directory. [Image API and storage setup](backend/IMAGE_API.md#storage)
 
 ---
 

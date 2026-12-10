@@ -12,7 +12,7 @@ The NestJS backend serves REST under `/api` and handles Socket.IO connections. I
 
 | Area | Current behavior |
 | --- | --- |
-| Users and profiles | Read and edit your own account or bio, view another user by username, and read room history and the leaderboard. [Users controller](src/users/users.controller.ts) |
+| Users and profiles | Read and edit your own account or bio, upload an avatar, view another user by username, and read room history and the leaderboard. Uploaded avatars are served by a public image endpoint. [Users controller](src/users/users.controller.ts) · [Image API](IMAGE_API.md) |
 | Friends, chat, and notifications | List friends, send and accept requests, remove friends, open a conversation, fetch messages, and mark notifications read. Message sending uses Socket.IO. [Friends](src/friends/friends.controller.ts) · [Chat](src/chat/chat.controller.ts) · [Notifications](src/notifications/notifications.controller.ts) |
 | Problems and languages | Search, filter, sort, and paginate the problem catalog, open a problem by slug, and list supported languages. Catalog search can use the signed-in player's progress. [Problems](src/problem/problem.controller.ts) · [Languages](src/language/language.controller.ts) |
 | Practice execution and submissions | Run code with `POST /api/run`. Create a judged practice submission with `POST /api/submission` and fetch your own results. The submission service runs tests through Judge0, persists the verdict, and notifies the submitting user. [Run](src/run/run.controller.ts) · [Submissions](src/submission/submission.service.ts) |

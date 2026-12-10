@@ -21,6 +21,7 @@ Better Auth uses an HTTP-only session cookie. The browser should use the existin
 | `POST` | `/api/auth/sign-out` | End the current session | No body; called by `authClient.signOut()` |
 | `GET` | `/api/users/me` | Read the signed-in user and profile | Requires session cookie |
 | `PATCH` | `/api/users/me` | Update account fields | Optional `name`, `username`, and `image` URL. Requires session cookie. |
+| `POST` | `/api/users/me/avatar` | Upload a profile image | Multipart file field `avatar`. Requires session cookie. [Image API](IMAGE_API.md) |
 | `GET` | `/api/users/me/profile` | Read the signed-in user's profile | Requires session cookie. |
 | `PATCH` | `/api/users/me/profile` | Update the bio | `{ "bio": "New bio" }`. Requires session cookie. |
 
@@ -48,7 +49,7 @@ The `GET /api/users/me` response includes the following fields.
 }
 ```
 
-`profile` can be `null` if the account has no profile row. `PATCH /api/users/me` returns `id`, `name`, `username`, and `image`. Bio edits use `PATCH /api/users/me/profile`. The settings UI calls `POST /api/users/me/avatar`, which still needs a backend handler. The current account endpoint accepts an image URL. Unauthenticated requests to these endpoints return `401 Unauthorized`.
+`profile` can be `null` if the account has no profile row. `PATCH /api/users/me` returns `id`, `name`, `username`, and `image`. Bio edits use `PATCH /api/users/me/profile`. The settings UI uploads an avatar with `POST /api/users/me/avatar` and refreshes the session to read the updated `image` value. Unauthenticated requests to these account endpoints return `401 Unauthorized`. [Image API](IMAGE_API.md)
 
 ## Mandatory email two-factor authentication
 
