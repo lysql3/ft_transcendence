@@ -11,7 +11,7 @@ Legend:
 
 ## Users
 
-- [ ] Restore the users service unit test for the current `roomMemberships`, `wonRooms`, and `submissions` counts. [Spec](src/users/users.service.spec.ts)
+- [x] Verify the users service selects `roomMemberships`, `wonRooms`, and `submissions` in the unit test. [Spec](src/users/users.service.spec.ts)
 - [ ] `testFetchingMyAccount` (`e2e`) verifies `GET /api/users/me` returns the account matching the session cookie.
 - [ ] `testEditingMyAccount` (`e2e`) verifies `PATCH /api/users/me` persists valid fields and rejects an invalid or duplicate username.
 - [ ] `testEditingMyProfile` (`e2e`) verifies `GET/PATCH /api/users/me/profile` returns the profile and validates and persists its bio.
@@ -88,7 +88,7 @@ Define the win condition, tie handling, and treatment of submissions still being
 
 ## Real-Time Features
 
-- [ ] Restore the gateway unit tests with the current injected providers. [Spec](src/events/events.gateway.spec.ts)
+- [x] Supply the current gateway dependencies and verify the ping test. [Spec](src/events/events.gateway.spec.ts)
 - [ ] `testConnectingToRoomSocket` (`realtime`): authorized player connects successfully.
 - [ ] `testRejectingUnauthorizedSocket` (`realtime`): unauthenticated socket connection is rejected.
 - [ ] `testBroadcastingPlayerJoin` (`realtime`): existing players receive a join event.

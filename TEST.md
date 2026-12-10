@@ -74,6 +74,7 @@ Use the same room lifecycle and rules for the 2-, 3-, and 8-player demos. If the
 
 GitHub CI **#111** on `develop` at `d0afdf8` failed in **Backend → Run unit tests**. Prisma generation and backend lint passed, backend build was skipped, and the frontend and Compose jobs passed. GitHub's annotations confirm the stale users spec assertion. A clean Node 24 checkout of the same commit reproduced **3 of 19 tests failing**, including two gateway tests that fail during dependency injection. A separate local backend build passed. [GitHub run](https://github.com/lysql3/ft_transcendence/actions/runs/48428264031) · [Backend job](https://github.com/lysql3/ft_transcendence/actions/runs/48428264031/job/148747639022)
 
-- [ ] Restore all backend unit tests and verify that the job reaches the build step.
-- [ ] Update the [gateway spec](backend/src/events/events.gateway.spec.ts) with mocks for `ChatService`, `RealtimeService`, and `RoomService`. Two tests fail to construct the gateway with its current dependencies.
-- [ ] Update the [users spec](backend/src/users/users.service.spec.ts) to expect the room-based relation counts selected by the service. One test still expects the former match relations. Re-run the workflow on GitHub after the fixes.
+- [x] Supply `ChatService`, `RealtimeService`, and `RoomService` mocks so both gateway tests can construct the gateway. [Gateway spec](backend/src/events/events.gateway.spec.ts)
+- [x] Update the assertion to expect `roomMemberships`, `wonRooms`, and `submissions`. [Users spec](backend/src/users/users.service.spec.ts)
+- [x] Verify locally on a clean Node 24 checkout. All 19 backend unit tests, backend build, frontend lint and build, and dev and prod Compose configuration checks passed.
+- [ ] Verify a new GitHub Actions run with the fix.
