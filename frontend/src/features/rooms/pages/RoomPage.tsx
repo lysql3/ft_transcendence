@@ -47,6 +47,14 @@ export default function RoomPage() {
   >("loading");
   const [exitError, setExitError] = useState("");
   const [isExiting, setIsExiting] = useState(false);
+  const [startStatus, setStartStatus] = useState<
+    "idle" | "starting" | "started"
+  >("idle");
+  const [roomTiming, setRoomTiming] = useState<{
+    startedAt: string;
+    endsAt: string;
+  } | null>(null);
+  const [startError, setStartError] = useState("");
   const { state } = useLocation();
   const { data: session } = authClient.useSession();
   const settings = state as
@@ -110,6 +118,20 @@ export default function RoomPage() {
       navigate("/dashboard", { replace: true });
     }
 
+    function handleRoomStarted(event: {
+      roomId: number;
+      startedAt: string;
+      endsAt: string;
+    }) {
+      if (event.roomId !== roomId) return;
+
+      setRoomTiming({
+        startedAt: event.startedAt,
+        endsAt: event.endsAt,
+      });
+      setStartStatus("started");
+    }
+
     function handleMemberJoined(event: { roomId: number; userId: string }) {
       if (event.roomId !== roomId) return;
 
@@ -147,6 +169,7 @@ export default function RoomPage() {
       socket.off("room:closed", handleRoomClosed);
       socket.off("room:member_joined", handleMemberJoined);
       socket.off("room:member_left", handleMemberLeft);
+      socket.off("room:started", handleRoomStarted);
       if (socket.connected) {
         socket.emit("room:unsubscribe", { roomId });
       }
@@ -211,6 +234,40 @@ export default function RoomPage() {
       );
     } finally {
       setIsExiting(false);
+    }
+  }
+
+  async function handleStartRoom() {
+    if (
+      roomId == null ||
+      !isHost ||
+      members.length < 2 ||
+      isExiting ||
+      startStatus !== "idle"
+    )
+      return;
+
+    setStartError("");
+    setStartStatus("starting");
+
+    try {
+      const response = await fetch(`/api/room/${roomId}/start`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          await readApiErrorMessage(response, "Could not start the room."),
+        );
+      }
+
+      setStartStatus("started");
+    } catch (error) {
+      setStartError(
+        error instanceof Error ? error.message : "Could not start the room.",
+      );
+      setStartStatus("idle");
     }
   }
 
@@ -426,10 +483,19 @@ export default function RoomPage() {
               </Button>
             )}
 
-            <Button className="w-full sm:w-auto" disabled>
-              <Code aria-hidden="true" className="size-4" />
-              Start Coding
-            </Button>
+            {isHost && (
+              <Button
+                className="w-full sm:w-auto"
+                loading={startStatus === "starting"}
+                disabled={
+                  playerCount < 2 || isExiting || startStatus === "started"
+                }
+                onClick={handleStartRoom}
+              >
+                <Code aria-hidden="true" className="size-4" />
+                {startStatus === "started" ? "Room started" : "Start Coding"}
+              </Button>
+            )}
             {settings.id != null && settings.creatorId && session?.user.id && (
               <Button
                 variant="outline"
@@ -440,12 +506,28 @@ export default function RoomPage() {
               </Button>
             )}
           </footer>
+          {roomTiming && (
+            <p
+              role="status"
+              className="px-gutter pb-3 text-center text-sm text-accent"
+            >
+              The room has started.
+            </p>
+          )}
           {exitError && (
             <p
               role="alert"
               className="px-gutter pb-3 text-center text-sm text-destructive"
             >
               {exitError}
+            </p>
+          )}
+          {startError && (
+            <p
+              role="alert"
+              className="px-gutter pb-3 text-center text-sm text-destructive"
+            >
+              {startError}
             </p>
           )}
         </Card>
