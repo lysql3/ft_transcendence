@@ -32,6 +32,14 @@ type LobbyFriend = {
   };
 };
 
+type RoomMember = {
+  userId: string;
+  user?: {
+    username: string | null;
+    image: string | null;
+  };
+};
+
 export default function RoomPage() {
   const [friends, setFriends] = useState<LobbyFriend[]>([]);
   const [friendsStatus, setFriendsStatus] = useState<
@@ -46,24 +54,59 @@ export default function RoomPage() {
         code?: string;
         id?: number;
         creatorId?: string;
-        members?: { userId: string }[];
+        members?: RoomMember[];
       })
     | null;
   const navigate = useNavigate();
   const roomId = settings?.id;
+  const roomCode = settings?.code;
   const [members, setMembers] = useState(() => settings?.members ?? []);
 
   useEffect(() => {
     if (roomId == null) return;
 
     const socket = getSocket();
+    let membersRequest: AbortController | undefined;
+    let disposed = false;
+
+    async function refreshMembers() {
+      if (!roomCode) return;
+
+      membersRequest?.abort();
+      const controller = new AbortController();
+      membersRequest = controller;
+
+      try {
+        const response = await fetch(
+          `/api/room/${encodeURIComponent(roomCode)}`,
+          {
+            credentials: "include",
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        );
+
+        if (!response.ok) return;
+
+        const room: { members: RoomMember[] } = await response.json();
+
+        if (!controller.signal.aborted) {
+          setMembers(room.members);
+        }
+      } catch {
+        // Keep the current list if the request is cancelled or the network is down.
+      }
+    }
 
     function subscribe() {
-      socket.emit("room:subscribe", { roomId });
+      socket.timeout(5_000).emit("room:subscribe", { roomId }, () => {
+        if (!disposed) void refreshMembers();
+      });
     }
 
     function handleRoomClosed(event: { roomId: number }) {
       if (event.roomId !== roomId) return;
+      if (roomCode) forgetActiveRoom(roomCode);
       navigate("/dashboard", { replace: true });
     }
 
@@ -75,6 +118,7 @@ export default function RoomPage() {
           return current;
         return [...current, { userId: event.userId }];
       });
+      void refreshMembers();
     }
 
     function handleMemberLeft(event: { roomId: number; userId: string }) {
@@ -83,15 +127,22 @@ export default function RoomPage() {
       setMembers((current) =>
         current.filter(({ userId }) => userId !== event.userId),
       );
+      void refreshMembers();
     }
 
     socket.on("connect", subscribe);
     socket.on("room:closed", handleRoomClosed);
     socket.on("room:member_joined", handleMemberJoined);
     socket.on("room:member_left", handleMemberLeft);
-    if (socket.connected) subscribe();
+    if (socket.connected) {
+      subscribe();
+    } else {
+      void refreshMembers();
+    }
 
     return () => {
+      disposed = true;
+      membersRequest?.abort();
       socket.off("connect", subscribe);
       socket.off("room:closed", handleRoomClosed);
       socket.off("room:member_joined", handleMemberJoined);
@@ -100,7 +151,7 @@ export default function RoomPage() {
         socket.emit("room:unsubscribe", { roomId });
       }
     };
-  }, [roomId, navigate]);
+  }, [roomId, roomCode, navigate]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -230,12 +281,13 @@ export default function RoomPage() {
                 </span>
               </div>
               <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                {members.map(({ userId }, index) => {
+                {members.map(({ userId, user }, index) => {
                   const memberIsHost = userId === settings.creatorId;
                   const ownProfile =
                     session?.user.id === userId ? session.user : undefined;
+                  const profile = user ?? ownProfile;
                   const name =
-                    ownProfile?.username ??
+                    profile?.username ??
                     (memberIsHost ? "Host" : `Player ${index + 1}`);
 
                   return (
@@ -250,16 +302,13 @@ export default function RoomPage() {
                     >
                       <Avatar
                         name={name}
-                        src={ownProfile?.image}
-                        fallbackSrc={getIdenticonUrl(
-                          ownProfile?.username,
-                          userId,
-                        )}
+                        src={profile?.image}
+                        fallbackSrc={getIdenticonUrl(profile?.username, userId)}
                         className="size-11"
                       />
                       <p className="max-w-full truncate text-xs" title={name}>
                         {name}
-                        {memberIsHost && ownProfile?.username && (
+                        {memberIsHost && profile?.username && (
                           <span className="sr-only"> (host)</span>
                         )}
                       </p>
