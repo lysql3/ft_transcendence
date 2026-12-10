@@ -1,3 +1,10 @@
+x-avatar-storage: &avatar-storage
+  type: bind
+  source: ${AVATAR_HOST_DIR:-./data/avatars/${COMPOSE_PROJECT_NAME}}
+  target: /app/data/avatars
+  bind:
+    create_host_path: true
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -19,8 +26,17 @@ services:
     networks:
       - ft_tra_networks
 
+  avatar-storage-init:
+    image: node:24-alpine
+    user: "0:0"
+    restart: "no"
+    network_mode: none
+    entrypoint: ["chown"]
+    command: ["node:node", "/app/data/avatars"]
+    volumes:
+      - *avatar-storage
+
   backend:
-    command: sh -c "npm run prisma:generate && npx prisma migrate deploy && npx prisma db seed && npm run start:dev"
     build:
       context: ./backend
     restart: unless-stopped
@@ -29,7 +45,10 @@ services:
         condition: service_healthy
       backend-migrate:
         condition: service_completed_successfully
+      avatar-storage-init:
+        condition: service_completed_successfully
     environment:
+      AVATAR_STORAGE_DIR: /app/data/avatars
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-generate-a-long-random-value}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
@@ -54,6 +73,7 @@ services:
       - judge_net
     volumes:
       - ./data/problems:/app/data/problems
+      - *avatar-storage
 
   backend-migrate:
     build:

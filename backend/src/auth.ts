@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { username } from 'better-auth/plugins/username';
+import { githubWithDevSeedLink } from './auth/dev-seed-github.js';
 import { emailTwoFactor } from './auth/email-two-factor.js';
 import { PrismaClient } from './generated/prisma/client.js';
 
@@ -96,10 +97,10 @@ export const createAuth = (prisma: PrismaClient) => {
     ...(githubClientId && githubClientSecret
       ? {
           socialProviders: {
-            github: {
+            github: githubWithDevSeedLink(prisma, {
               clientId: githubClientId,
               clientSecret: githubClientSecret,
-            },
+            }),
           },
         }
       : {}),

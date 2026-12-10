@@ -2,8 +2,12 @@ import { UsersService } from './users.service.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
 describe('UsersService', () => {
-  it('fetches a user with its profile relation', async () => {
-    const user = { id: 'user-1', profile: { bio: 'Hello', elo: 1200 } };
+  it('fetches a user with their profile and room counts', async () => {
+    const user = {
+      id: 'user-1',
+      profile: { bio: 'Hello', elo: 1200 },
+      _count: { roomMemberships: 3, wonRooms: 1, submissions: 4 },
+    };
     const findUnique = vi.fn().mockResolvedValue(user);
     const prisma = { user: { findUnique } } as unknown as PrismaService;
     const service = new UsersService(prisma);
@@ -20,9 +24,8 @@ describe('UsersService', () => {
         profile: { select: { bio: true, elo: true } },
         _count: {
           select: {
-            player1Matches: true,
-            player2Matches: true,
-            wonMatches: true,
+            roomMemberships: true,
+            wonRooms: true,
             submissions: true,
           },
         },

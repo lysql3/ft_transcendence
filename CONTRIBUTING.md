@@ -1,70 +1,27 @@
-# Workflow
+# Contributing
 
-1. Pull latest main: `git switch main && git pull`
-2. Branch: `git switch -c <type>/<feature-id>-<short-name>`
-   - types: `feat`, `fix`, `chore`, `docs`
-   - example: `feat/2.4-login-jwt`
-3. Commit small and often. Message format: `type: short description`
-   - example: `feat: add refresh token endpoint`
-4. Push and open a PR into `main`. Fill in the template.
-5. Another team member reviews. The author does not approve their own PR.
-6. Resolve all comments, then squash-merge. Delete the branch.
+1. Update `develop` with `git switch develop` and `git pull --ff-only`.
+2. Create a branch named `<type>/<feature-id>-<short-name>`. Use `feat`, `fix`, `chore`, or `docs`.
+3. Make small commits with a message such as `feat: show room members`.
+4. Open feature PRs against `develop` and fill in the PR template. Include acceptance results and any REST or Socket.IO contract changes. Sync the affected documentation when the contract changes.
+5. Ask another team member to review. Reviewers run the affected checks or flow. Resolve comments, then squash-merge and delete the branch.
 
-# Rules
+Keep each PR focused on one change and under about 400 lines where practical. Coordinate Prisma schema and migration changes with the team before merging. Keep local `.env` files out of Git and add placeholders for new settings to `.env.example`. Use PRs for changes to `main`. Confirm the release PR flow and required checks in the [release tracker](TEST.md).
 
-- Never commit to `main` directly.
-- Never commit `.env`. Add new variables to `.env.example`.
-- One feature = one PR. Keep PRs under ~400 lines when possible.
-- If you change the Prisma schema, tell the group first. One person at a time, merge it before anyone else touches it.
-- Review within 24h. If you're blocked, ask in the group chat.
-- Reviewer: pull the branch and run it at least once. Reading the diff alone is not a review.
+## Checks
 
-# Logging
+Use Node.js 24. Install dependencies with `npm ci` in both `backend/` and `frontend/`, and generate the Prisma client as shown in the [backend setup](backend/README.md). Run the checks from the repository root.
 
-Application logs are JSON objects with this schema:
-
-- `timestamp`: ISO-8601 timestamp for the log entry
-- `level`: log severity, such as `info`, `warn`, or `error`
-- `service`: service name, normally `backend`
-- `requestId`: identifier for the request, also returned in `X-Request-Id`
-- `userId`: authenticated user identifier when available, otherwise `null`
-
-Never log:
-
-- Cookies or `Set-Cookie` headers
-- `Authorization` headers
-- Passwords
-- TOTP codes
-- Session tokens
-- Submitted source code
-
-The backend logger redacts cookie, `Set-Cookie`, and `Authorization` headers automatically. Application code must still avoid logging sensitive values directly.
-
-```ts
-import { Logger } from 'nestjs-pino';
-
-@Injectable()
-export class UsersService {
-  constructor(private readonly logger: Logger) {}
-
-  createUser(userId: string) {
-    this.logger.info({ userId }, 'User created');
-  }
-}
+```sh
+make lint
+make test
+make build-local
 ```
-```ts
-this.logger.debug({ data }, 'Debug information');
-this.logger.info({ userId }, 'User created');
-this.logger.warn({ userId }, 'Unexpected condition');
-this.logger.error({ err }, 'Operation failed');
-```
-```ts
-this.logger.info(
-  {
-    userId,
-    roomId,
-    submissionId,
-  },
-  'Submission completed',
-);
-```
+
+Use `make test-e2e` for the backend smoke suite and the [root setup guide](README.md) to verify changes in Compose. [GitHub Actions](.github/workflows/ci.yml) runs the repository CI checks for `main` and `develop`.
+
+## Logging
+
+Create a feature logger with `Logger` from `@nestjs/common` and the class name as its context. The NestJS bootstrap installs `nestjs-pino` as the global logger. The HTTP logger adds a request ID, returns it in `X-Request-Id`, and redacts cookie and authorization headers. [Logger configuration](backend/src/logger.config.ts)
+
+Keep cookies, authorization values, passwords, one-time codes, OAuth callback values, session tokens, and submitted source code out of log messages and payloads.

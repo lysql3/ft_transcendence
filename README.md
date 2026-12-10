@@ -1,67 +1,30 @@
 # ft_transcendence
 
-work in progress
-A modern full-stack application built with **NestJS**, **React + Tailwind CSS (Vite)**, and **PostgreSQL**, managed by multi-stage Docker containerization and orchestrated via Docker Compose.
+## Description
+
+ft_transcendence is a coding challenge platform with solo practice, profiles, friends, and chat. The Arena is in development and will host live coding contests for 2–8 players per room. The application uses NestJS, React, Tailwind CSS, PostgreSQL, and Docker Compose.
 
 ---
 
-## Evaluation scorecard
+## Modules and evaluation
 
-This scorecard follows the assigned 42 `ft_transcendence` subject, **version 21.2**. A major module is worth 2 points and a minor module is worth 1. Evaluation requires **14 validated points**. Chapter VII allows up to 5 bonus points after the mandatory 14 are satisfied. Chapter IV awards points only for fully working modules demonstrated at evaluation.
+The 42 ft_transcendence v21.2 subject requires **14 validated points for 100%** and allows **5 more for 125%**. A major is worth 2 points and a minor 1.
 
-### Baseline modules
+| Milestone | Candidate total |
+| --- | ---: |
+| Frameworks, real-time features, user interaction, ORM, design system, and advanced search | 9 |
+| Demo the existing GitHub sign-in (+1) and complete standard user management (+2) | 12 |
+| Complete a live two-player Arena game in the shared 2–8-player room flow | 14 |
+| Verify remote play and fair, synchronized play with three or more players | 18 |
+| Show real match history, game statistics, progression, and leaderboard updates | 19 |
 
-| Module | Points | Repository evidence | Live demo and evidence to collect |
-| --- | ---: | --- | --- |
-| Frontend and backend frameworks (§ IV.1, p. 12) | 2 | React routes and NestJS modules are implemented. [React routes](frontend/src/features/routes/AppRoutes.tsx), [NestJS app module](backend/src/app.module.ts) | Open a React page that reads data from the NestJS API. Show the frontend routing and backend module/controller that serve it. |
-| ORM (§ IV.1, p. 12) | 1 | **Prisma explicitly qualifies.** The backend uses Prisma with PostgreSQL. [Schema](backend/prisma/schema.prisma), [migrations](backend/prisma/migrations), [Prisma service](backend/src/prisma/prisma.service.ts) | Apply migrations on a fresh database, update a profile through the app, and reload it. Show the Prisma model, relation, and query used. |
-| Real-time features (§ IV.1, p. 12) | 2 | Socket session checks, private user channels, and submission events exist. Cross-client gameplay or social updates remain to be demonstrated. [Gateway](backend/src/events/events.gateway.ts), [submission events](backend/src/submission/submission.service.ts) | Show a change on one client updating another live, a reconnect restoring updates, and broadcasts reaching the intended recipients. |
-| User interaction (§ IV.1, p. 12) | 2 | Profile reads exist. Friends and chat remain open. [Users API](backend/src/users/users.controller.ts) | From two accounts, view a profile, add and remove a friend, show the friends list, and exchange messages. |
-| Standard user management and authentication (§ IV.3, p. 14) | 2 | Profile update APIs and an avatar component exist. Avatar upload, friends, and online status remain open. [Users API](backend/src/users/users.controller.ts), [avatar component](frontend/src/components/ui/Avatar.tsx) | Edit and display a profile, show the default avatar and upload a replacement, add a friend, and show that friend's online status changing. |
-| Complete web-based game (§ IV.6, p. 16) | 2 | **A live 1v1 coding duel fits the criteria** if players compete against each other under clear rules and win/loss conditions. The editor and judge APIs exist. Match play and editor submission integration remain open. [Editor](frontend/src/features/challenges/components/ChallengeEditor.tsx), [submission API](backend/src/submission/submission.controller.ts) | Explain the rules and win/loss conditions. Start a live match with two players, submit real solutions, and show both players the same result. Demonstrate how the match ends on timeout and how ties are handled if the rules allow them. |
-| Remote players (§ IV.6, p. 16) | 2 | Room and match models exist. Remote match synchronization and reconnect remain open. [Prisma schema](backend/prisma/schema.prisma), [gateway](backend/src/events/events.gateway.ts) | Play the same match on two separate computers. Introduce latency or a brief network interruption, reconnect, and verify that both players recover the same match state and result. |
-| Custom submission judging and isolated execution (§ IV.10, p. 20) | 2 | **Conditional major claim.** Team code loads private tests, orchestrates execution, compares output, and persists verdicts. Judge0 provides execution isolation. [Submission service](backend/src/submission/submission.service.ts), [Judge0 adapter](backend/src/judge/judge.service.ts), [Judge0 Compose](judge0/docker-compose.yml) | Show correct, wrong-answer, and timed-out submissions, persisted results, hidden-test protection, and enforced execution limits. Walk through the work owned by the team and explain its technical depth. |
-
-**Custom module justification.** Judging gives both players the same scoring rules and keeps private test cases on the server. The technical challenge is coordinating isolated runs across private inputs, comparing outputs, and storing a trustworthy verdict. Section IV.10 requires substantial project-specific work and a README justification for major credit. The subject leaves the choice of execution engine open. The team must demonstrate why its own implementation merits two points, and the total below keeps those points conditional.
-
-### Stretch modules and alternatives
-
-| Module | Points | Repository evidence | Live demo and evidence to collect |
-| --- | ---: | --- | --- |
-| OAuth 2.0 (§ IV.3, p. 14) | 1 | Backend configures GitHub, while the frontend sign-in button calls Google. [Auth setup](backend/src/auth.ts), [sign-in button](frontend/src/features/auth/components/GoogleSignInButton.tsx) | Complete the same provider's redirect and callback from the app. Show first login, returning login, and the resulting session. |
-| Complete 2FA (§ IV.3, p. 14) | 1 | The assigned subject leaves the factor method unspecified. The proposed email OTP flow is unverified. [Auth setup](backend/src/auth.ts) | Enroll a user and show that password-only login remains incomplete until the second factor passes. Show invalid or expired codes being refused and demonstrate how the user manages 2FA. |
-| AI opponent (§ IV.4, p. 15) | 2 | Planned. Depends on a functional game. | Play matches against the opponent. Show competent, imperfect play with occasional wins, demonstrate its use of game customizations if implemented, and explain its decisions. |
-| Game statistics and match history (§ IV.3, p. 14) | 1 | History and leaderboard APIs exist. A functional game, visible stats, achievements, and progression remain to be demonstrated. [Users API](backend/src/users/users.controller.ts) | Finish a match, then show wins/losses and rank, dated history with the opponent and result, achievements and progression, and the leaderboard change. |
-| Advanced chat (§ IV.6, p. 17) | 1 | Planned. Requires basic chat and a functional game for invites and game notifications. | Block a sender, send and accept a playable invite, receive a game or tournament notification in chat, open a profile from chat, reload history, and show typing indicators and read receipts. |
-| CRUD notifications (§ IV.1, p. 12) | 1 | Planned. The current submission event covers a single workflow. [Submission service](backend/src/submission/submission.service.ts) | Show the intended users receiving notifications for creation, update, and deletion across the app's applicable actions. |
-| User activity analytics and insights (§ IV.3, p. 14) | 1 | Planned. This is the minor user-activity module. | Generate real user activity and show the dashboard reflecting it, with insights such as match activity, rating progression, and submission accuracy. |
-| ELK log management (§ IV.7, pp. 18–19) | 2 | Structured application logging exists. The ELK stack is planned. [Logging config](backend/src/logger.config.ts) | Generate a log, trace Logstash ingestion and Elasticsearch indexing, find it in Kibana, and show retention, archiving, and secured access to the components. |
-| Prometheus and Grafana monitoring (§ IV.7, p. 19) | 2 | **Explicitly eligible as a major module.** The app has a health endpoint. The monitoring stack remains open. [Health controller](backend/src/health/health.controller.ts) | Show Prometheus collecting metrics through configured exporters and integrations, a custom Grafana dashboard reacting to real traffic, an alert rule firing and resolving, and secured Grafana access. |
-| Custom design system (§ IV.1, p. 12) | 1 | Optional alternative. Shared components and theme tokens exist. [UI components](frontend/src/components/ui), [theme tokens](frontend/src/index.css) | Show at least 10 distinct reusable components in the app and demonstrate the shared palette, typography, and icons. |
-
-### Point scenarios
-
-| Scenario | Points | Difference from the 14-point minimum |
-| --- | ---: | ---: |
-| Current repository evidence for complete modules (frameworks and Prisma, pending live validation) | 3 | −11 |
-| Completed baseline with the duel and remote play, excluding the custom judge | 13 | −1 |
-| Completed baseline with the duel, remote play, and approved custom judge | 15 | +1 |
-| Completed baseline with the duel and remote play, excluding the custom judge, plus one validated minor such as OAuth or the design system | 14 | 0 |
-| Completed baseline with the duel and remote play, excluding the custom judge, plus validated Prometheus/Grafana monitoring | 15 | +1 |
-| Completed non-game baseline, excluding the duel, remote play, and custom judge, with real-time demonstrated through social features | 9 | −5 |
-| Completed baseline with the custom judge, plus the planned OAuth, 2FA, and AI opponent | 19 | +5 (bonus cap) |
-| Same stretch plan, excluding the custom judge | 17 | +3 |
-| Same stretch plan, excluding both the custom judge and 2FA | 16 | +2 |
-
-Scenarios assume the named modules pass their live demos. If the duel and remote play are excluded, an approved custom judge or completed monitoring adds 2 points to the 9-point scenario. Both together bring it to 13. The AI opponent and game statistics require a functional game. Advanced chat requires a functional game for its invite and game-notification requirements. The five other modules in the tiered plan (game statistics, advanced chat, CRUD notifications, user activity analytics, and ELK) offer up to 6 additional candidate points. The evaluated total remains capped at 19.
-
-The release must also satisfy Chapters III and VI, including single-command container startup, HTTPS for external backend connections, concurrent use, a clean JavaScript console in stable Chrome, accessible project-specific privacy and terms pages, and the required README sections. These are mandatory evaluation checks.
+The [evaluation and release checklist](TEST.md) records current implementation evidence, acceptance demos, reserve modules, cleanup, documentation, and CI/CD. The competitive match flow is still in development.
 
 ---
 
-## 🏗️ Architecture & Services Overview
+## Technical stack and architecture
 
-The application is structured into modular microservices communicating across an isolated Docker network (`ft_tra_networks`):
+React, Vite, and Tailwind support the challenge editor and shared UI components. NestJS organizes the REST and Socket.IO features into modules. PostgreSQL stores accounts, problems, and results, and gives room joins transactional consistency. Prisma manages the schema and migrations. Nginx serves the production frontend and terminates HTTPS. The backend sends code to Judge0 over `judge_net` when using the bundled judge.
 
 ```
                      ┌────────────────────────────────────────┐
@@ -108,13 +71,25 @@ The application is structured into modular microservices communicating across an
 
 ---
 
+## Database schema
+
+| Area | Models and relationships |
+| --- | --- |
+| Accounts | `User` has a string ID and unique email and username. `UserProfile` is keyed by the user ID and stores the bio and integer Elo. Better Auth manages `Session`, `Account`, and `Verification` records. |
+| Challenges | `Problem` has an integer ID and unique slug. `TestCase` has a problem ID, input and output paths, and a flag for hidden cases. |
+| Arena | `Room` links a problem, creator, and optional winner. It stores capacity, status, and timestamps. `RoomMember` links rooms and users with a composite key. |
+| Execution | `Submission` links a user, problem, and language. Its room ID is nullable. The record stores source, verdict, and creation time. |
+| Social | `Friendship` links two users. `Conversation` links a pair of users and owns `Message` records. `Notification` belongs to its recipient. |
+
+The [Prisma schema](backend/prisma/schema.prisma) defines field types, keys, and deletion behavior. The [backend architecture](backend/BACKEND_DOCS.md) documents the current API.
+
 ## ⚙️ Environment Configuration
 
 The project uses one environment template and one local environment file:
 
 | File                                   | Purpose                                                                |
 | -------------------------------------- | ---------------------------------------------------------------------- |
-| [`.env.example`](file:///.env.example) | Committed template listing all configurable variables.                 |
+| [`.env.example`](.env.example) | Committed template for configurable variables. |
 | `.env`                                 | Local copy used by Docker Compose and local commands; never commit it. |
 
 ### Key Environment Variables
@@ -147,23 +122,34 @@ sed -i "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=$(openssl rand -base64 32)|"
 Keep `.env` local. The secret signs sessions and changing it invalidates
 existing sessions.
 
+Uploaded avatars use persistent storage. Compose defaults to `./data/avatars/dev` and `./data/avatars/prod` when started through Make. Set `AVATAR_HOST_DIR` to choose a different host directory. [Image API and storage setup](backend/IMAGE_API.md#storage)
+
 ---
 
-## 🚀 Running the Project
+## Instructions
+
+Use Docker with Compose v2, Make, and OpenSSL for the containerized modes. Use Node.js 24 and npm for host-side development.
 
 ### Option A: Containerized Development (Docker Compose)
 
-Best for testing the entire integrated stack with hot-reloading and healthchecks.
+Start the stack with mock code execution and the development-only email OTP bypass when testing without Brevo.
 
 ```bash
-# Build and start dev stack (live logs attached)
+make init-env
+make dev-mock DEV_SKIP_OTP=1
+```
+
+Use the [Judge0 setup](#single-command-production-stack) before starting the regular development stack with real code execution. Configure Brevo for the full sign-in flow.
+
+```bash
+# Build and start the real-judge dev stack with live logs
 make dev
 
-# Or run in background (detached mode)
+# Or run in the background
 make dev-d
 
 # Check running containers
-docker compose --env-file .env -f docker-compose.base.yml -f docker-compose.dev.yml ps
+docker compose -p dev --env-file .env -f docker-compose.base.yml -f docker-compose.dev.yml ps
 
 # View service logs
 make logs-dev
@@ -191,13 +177,15 @@ DEV_SEED_USER_2_PASSWORD=
 
 The seed creates missing accounts and makes both users friends with each other and with `dev_mira`, `dev_leon`, and `dev_zara`. Existing accounts keep their passwords and sign-in methods. The demo users have different Elo ratings and synthetic challenge progress.
 
+The two configured accounts can also sign in with GitHub first. The dev backend checks that GitHub verified the same email and that the password in `.env` matches the account's current password. Complete the usual sign-in OTP when it is enabled.
+
 To sign in as the demo users, set `DEV_SEED_FAKE_PASSWORD` to a shared test password and use the username with `@ft-tra.example.test` as the email address. Run `make dev-d DEV_SKIP_OTP=1` for password-only testing with those placeholder addresses.
 
 ---
 
 ### Option B: Containerized Production (Docker Compose)
 
-Tests optimized production builds (compiled NestJS, static frontend served by the infra Nginx gateway, closed DB ports).
+The production stack runs compiled NestJS and serves the static frontend through Nginx. Follow the [production prerequisites](#single-command-production-stack) before starting it.
 
 ```bash
 # Build and start prod stack
@@ -217,44 +205,28 @@ make down-prod
 - **API Endpoint:** Visit `https://localhost:443/api/health`
 - **Proxy check:** Visit `https://localhost:443/api/whoami` to inspect the trusted client IP, protocol, and secure flag
 
+Set `PROD_PUBLIC_URL` in `.env` to the browser-facing HTTPS origin if you use a custom hostname or HTTPS port. For GitHub sign-in, open the OAuth app whose Client ID matches `GITHUB_CLIENT_ID` and add `https://localhost/api/auth/callback/github` under **Authorization callback URL**. For a custom origin, use that origin followed by `/api/auth/callback/github`. [GitHub OAuth app settings](https://github.com/settings/developers)
+
 ---
 
 ### Option C: Local Development (Bare Metal / Host Machine)
 
-Best for rapid code editing without Docker overhead.
-
-#### 1. Start Database (Docker)
-
-You can quickly run just PostgreSQL:
+Install backend and frontend dependencies from their committed lockfiles.
 
 ```bash
-docker run --name ft_pg_local -e POSTGRES_USER=transcendence -e POSTGRES_PASSWORD=devpassword -e POSTGRES_DB=transcendence_dev -p 5432:5432 -d postgres:16-alpine
+npm --prefix backend ci
+npm --prefix frontend ci
+make init-env
 ```
 
-#### 2. Run Backend
+Set `DATABASE_URL` in the root `.env` to reach PostgreSQL through `localhost` and the published database port. The template uses the Compose hostname `postgres`. Set `DEV_SKIP_OTP=1` in the local `.env` if developing without Brevo.
 
 ```bash
-cd backend
-npm install
-npm run start:dev
+make migrate-deploy
+make host-backend
 ```
 
-Backend will start on `http://localhost:3000` with watch mode enabled.
-
-#### 3. Run Frontend
-
-In a new terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend will start on `http://localhost:5173`. In containerized development,
-Nginx forwards browser traffic to Vite, which proxies `/api` requests to the
-backend. In bare-metal development, Vite is accessed directly and proxies `/api`
-requests to `http://localhost:3000`.
+In a second terminal, run `npm --prefix frontend run dev` and open `http://localhost:5173`. Vite proxies the API and Socket.IO to the host backend on port 3000. For a populated challenge catalog and mock judge, use the containerized development mode.
 
 ---
 
@@ -288,7 +260,7 @@ curl -i http://localhost:3000/api
 # Output: HTTP/1.1 200 OK -> Hello World!
 
 curl -i http://localhost:3000/api/health
-# Output: HTTP/1.1 200 OK -> {"status":"ok"}
+# Output: HTTP/1.1 200 OK -> {"db":"ok"}
 ```
 
 #### Frontend & Proxy:
@@ -299,7 +271,7 @@ curl -i http://localhost:5173/
 
 # Frontend proxy route to backend
 curl -i http://localhost:5173/api/health
-# Output: HTTP/1.1 200 OK -> {"status":"ok"}
+# Output: HTTP/1.1 200 OK -> {"db":"ok"}
 ```
 
 #### Database Health:
@@ -330,7 +302,7 @@ make fclean
 
 | Command              | Action                                                |
 | -------------------- | ----------------------------------------------------- |
-| `make` / `make help` | Show all available commands                           |
+| `make help`          | Show all available commands                           |
 | `make dev`           | Build and start dev stack with live reload (attached) |
 | `make dev-d`         | Start dev stack in background                         |
 | `make dev-mock`      | Start dev stack in background with mock Judge0        |
@@ -425,13 +397,13 @@ Then run `make dev-d` to start dev with the configured real Judge0 again. To ins
 
 ## Single-Command Production Stack
 
-On a clean clone, use the Makefile entry point:
+Run `make init-env` and configure the production origin, secrets, and Brevo settings in the root `.env`. For the bundled Judge0 worker, use a [compatible Docker host](#judge0-cgroups) and configure `judge0/judge0.conf` and `JUDGE0_AUTH_TOKEN` together. The generator target is `make judge-conf`. Its template filename needs the [tracked cleanup](TEST.md#release-cleanup) to work when starting without a local config.
 
 ```bash
 make prod-d
 ```
 
-This initializes `.env` and builds and starts the app. Dev and prod use the same Judge0 server on `judge_net`. Both reuse the running Judge0 stack or start it if needed. The app's migration service applies migrations and seeds the database before the backend starts. For attached logs, use `make prod`.
+That command starts or reuses the bundled Judge0 stack on `judge_net` and builds and starts the app. With `JUDGE0_LOCAL=0`, it creates the network and uses the configured external judge. The production migration service applies migrations and seeds languages before the backend starts. The dev stack seeds challenge fixtures separately, and production challenge seeding is a release task. For attached logs, use `make prod`.
 
 Run `make cgroup-check` to check whether the Docker host supports execution with the bundled worker. Run `make prod-ready` to test execution separately. It submits a small JavaScript program and waits up to 90 seconds for a worker to return an accepted verdict and the expected output. Inspect Judge0 with `docker compose -p judge0 -f judge0/docker-compose.yml logs server workers`.
 
@@ -463,3 +435,11 @@ Enable `ENABLE_WAIT_RESULT=true` on the external Judge0 instance for the app's s
 make dev-d JUDGE0_LOCAL=0
 make prod-d JUDGE0_LOCAL=0
 ```
+
+## Resources
+
+- [Backend architecture](backend/BACKEND_DOCS.md) and [authentication contract](backend/AUTH_API.md)
+- [Prisma commands](backend/PRISMA_COMMANDS.md) and [NestJS generators](backend/NEST_COMMANDS.md)
+- [Evaluation and release checklist](TEST.md) and [backend test backlog](backend/TESTING_TODO.md)
+
+AI assisted with the repository audit, evaluation plan, and documentation updates. The complete team account of AI use and individual contributions is tracked in the [documentation checklist](TEST.md#documentation-sync).
