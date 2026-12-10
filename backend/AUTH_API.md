@@ -1,6 +1,6 @@
 # Authentication API for the Frontend
 
-This document describes the authentication endpoints the frontend can call. Better Auth is mounted under `/api/auth`; application-specific user endpoints are under `/api/users`.
+Better Auth endpoints are mounted under `/api/auth`. Application-specific user endpoints are under `/api/users`.
 
 ## Base URLs and Cookies
 
@@ -16,43 +16,39 @@ Better Auth uses an HTTP-only session cookie. The browser should use the existin
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/sign-up/email` | Create an email/password account | `{ "name": "Player", "username": "player1", "email": "player@example.com", "password": "..." }` |
 | `POST` | `/api/auth/sign-in/email` | Sign in with email/password | `{ "email": "player@example.com", "password": "..." }` |
-| `POST` | `/api/auth/sign-in/social` | Start social sign-in | Use Better Auth client with `{ "provider": "github", "callbackURL": "http://localhost:5173/" }` |
+| `POST` | `/api/auth/sign-in/social` | Start GitHub sign-in | `authClient.signIn.social({ provider: "github", callbackURL: window.location.origin + "/dashboard" })` |
 | `GET` | `/api/auth/get-session` | Read the current session | No body; called by `authClient.useSession()` |
 | `POST` | `/api/auth/sign-out` | End the current session | No body; called by `authClient.signOut()` |
 | `GET` | `/api/users/me` | Read the signed-in user and profile | Requires session cookie |
-| `PATCH` | `/api/users/me` | Update the signed-in user's name | `{ "name": "New name" }`; requires session cookie |
-| `DELETE` | `/api/users/me` | Delete the signed-in user's account | Requires session cookie |
+| `PATCH` | `/api/users/me` | Update account fields | Optional `name`, `username`, and `image` URL. Requires session cookie. |
+| `GET` | `/api/users/me/profile` | Read the signed-in user's profile | Requires session cookie. |
+| `PATCH` | `/api/users/me/profile` | Update the bio | `{ "bio": "New bio" }`. Requires session cookie. |
 
 The signup form sends `name` and `username` from its username field. The username plugin enforces a length of 3 to 20 characters. After successful password sign-in, signup, or GitHub sign-in, complete the email challenge before refetching the session.
 
-`authClient.signIn.social()` handles the social redirect. For GitHub, the GitHub OAuth App's **Authorization callback URL** must be the backend callback, not the frontend `callbackURL`:
+`authClient.signIn.social()` handles the social redirect. For local development with the default `BETTER_AUTH_URL`, set the GitHub OAuth App's **Authorization callback URL** to `http://localhost:3000/api/auth/callback/github`.
 
-```text
-http://localhost:3000/api/auth/callback/github
-```
-
-The frontend `callbackURL` is where Better Auth returns the browser after processing that callback. Docker production uses `PROD_PUBLIC_URL` as the public auth origin. Register `https://localhost/api/auth/callback/github` with GitHub for the default origin, or use your configured `PROD_PUBLIC_URL` followed by `/api/auth/callback/github`. Set `callbackURL` to an allowed frontend URL. GitHub OAuth is enabled only when both `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` are set. Google is shown in the current frontend UI but is not configured as a backend social provider yet.
+Docker production uses `PROD_PUBLIC_URL` as the public auth origin. Register that origin followed by `/api/auth/callback/github` with GitHub. The production default is `https://localhost/api/auth/callback/github`. The browser passes its own `/dashboard` URL as the frontend `callbackURL`. With email OTP enabled, the auth backend sends the browser to `/two-factor` first. GitHub sign-in requires both `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
 
 An existing email/password account can sign in with GitHub after a successful email OTP, provided GitHub reports the same email as verified. The first GitHub link fills in the avatar if the app account has no image. Accounts created with the development OTP skip flag can complete an OTP to verify their email before linking automatically.
 
-The `GET /api/users/me` response has this shape:
+The `GET /api/users/me` response includes the following fields.
 
 ```json
 {
-  "user": {
-    "id": "user-id",
-    "name": "Player",
-    "email": "player@example.com",
-    "profile": {
-      "userId": "user-id",
-      "bio": null,
-      "elo": 1000
-    }
-  }
+  "id": "user-id",
+  "name": "Player",
+  "username": "player1",
+  "image": null,
+  "createdAt": "2026-12-01T00:00:00.000Z",
+  "email": "player@example.com",
+  "emailVerified": true,
+  "profile": { "bio": null, "elo": 1000 },
+  "_count": { "roomMemberships": 0, "wonRooms": 0, "submissions": 0 }
 }
 ```
 
-`profile` can be `null` if the account has no profile row. `PATCH /api/users/me` updates only `name`; although its response includes the profile relation, this route does not update profile fields. Unauthenticated requests to the user endpoints return `401 Unauthorized`.
+`profile` can be `null` if the account has no profile row. `PATCH /api/users/me` returns `id`, `name`, `username`, and `image`. Bio edits use `PATCH /api/users/me/profile`. The settings UI calls `POST /api/users/me/avatar`, which still needs a backend handler. The current account endpoint accepts an image URL. Unauthenticated requests to these endpoints return `401 Unauthorized`.
 
 ## Mandatory email two-factor authentication
 
@@ -60,7 +56,7 @@ The `GET /api/users/me` response has this shape:
 
 By default, new password sign-ins, email signups, and GitHub sign-ins all require a six-digit code sent to the account's email address. Successfully entering the code marks that email as verified and completes the sign-in. The pending sign-in uses a signed, HTTP-only cookie and a record in the existing `verification` table. Existing sessions remain valid until they expire or the user signs out.
 
-For local development while the verification page is pending, run `make dev-d DEV_SKIP_OTP=1` or `make dev-mock DEV_SKIP_OTP=1`. For an already running dev stack, use `make restart-backend DEV_SKIP_OTP=1`. The flag only applies when `NODE_ENV=development`. To test OTP again, recreate the dev backend with `make restart-backend DEV_SKIP_OTP=0` and sign out before starting a new sign-in.
+For local testing without email delivery, run `make dev-d DEV_SKIP_OTP=1` or `make dev-mock DEV_SKIP_OTP=1`. For an already running dev stack, use `make restart-backend DEV_SKIP_OTP=1`. The flag only applies when `NODE_ENV=development`. To test OTP again, recreate the dev backend with `make restart-backend DEV_SKIP_OTP=0` and sign out before starting a new sign-in.
 
 | Backend variable | Value |
 | --- | --- |
@@ -74,54 +70,18 @@ Set these values in the ignored repository `.env` for Compose or in the backend 
 
 After editing `.env`, run `make restart-backend` to recreate the development backend with the new values. A `401 INVALID_EMAIL_OR_PASSWORD` from `/api/auth/sign-in/email` means Better Auth rejected the credentials before creating the challenge. Use an email and password registered in the database for the active stack.
 
-### Frontend flow with the Better Auth client
+### Frontend flow
 
-1. Add a guest route at `/two-factor`.
-2. In `frontend/src/features/auth/hooks/useEmailAuthSubmit.ts`, check for `twoFactorRedirect: true` after the existing HTTP error handling for sign-in and signup. Navigate to `/two-factor` and return before the existing session refetch and dashboard navigation. The response is `{ "twoFactorRedirect": true, "twoFactorMethods": ["otp"] }`. Use the same check if you switch the forms to `authClient.signIn.email` and `authClient.signUp.email`.
-3. Keep using `authClient.signIn.social({ provider: "github", callbackURL })`. After a successful GitHub callback, the backend redirects the browser to `/two-factor` with the pending cookie.
-4. On the verification page, send the code once when starting the challenge, or present a **Send code** button. Wire **Resend** to the same endpoint. Keep the code as a string so leading zeroes survive.
-5. After verification succeeds, refetch `authClient.useSession()` and navigate to the dashboard. The existing protected route can send GitHub users who need a username to `/choose-username`.
-
-```ts
-// In the existing sign-in and signup submit handler, after the HTTP error check.
-if (
-  result &&
-  typeof result === "object" &&
-  "twoFactorRedirect" in result &&
-  result.twoFactorRedirect === true
-) {
-  navigate("/two-factor", { replace: true });
-  return;
-}
-```
-
-Use the existing Better Auth React client and its `$fetch` for the two server endpoints. Paths passed to `$fetch` are relative to `/api/auth`.
-
-```ts
-// Call from the Send or Resend handler.
-const { error: sendError } = await authClient.$fetch<{ status: true }>(
-  "/two-factor/send-otp",
-  { method: "POST", body: {}, credentials: "include" },
-);
-
-// Call from the code form.
-const { error: verificationError } = await authClient.$fetch<{ status: true }>(
-  "/two-factor/verify-otp",
-  { method: "POST", body: { code }, credentials: "include" },
-);
-
-if (!verificationError) {
-  await refetch(); // from authClient.useSession()
-  navigate("/dashboard", { replace: true });
-}
-```
+1. The [email form hook](../frontend/src/features/auth/hooks/useEmailAuthSubmit.ts) opens the `/two-factor` guest route when signup or login returns `{ "twoFactorRedirect": true, "twoFactorMethods": ["otp"] }`. The GitHub callback redirects to the same route.
+2. The [OTP hook](../frontend/src/features/auth/hooks/useTwoFactor.ts) sends a code on page load and uses the same endpoint for resend. It sends the code as a string to preserve leading zeros.
+3. After verification, the hook refreshes the Better Auth session and opens `/dashboard`. The protected route can redirect GitHub users who need a username to `/choose-username`.
 
 | Method | Endpoint | Request |
 | --- | --- | --- |
 | `POST` | `/api/auth/two-factor/send-otp` | `{}` with the pending cookie. |
 | `POST` | `/api/auth/two-factor/verify-otp` | `{ "code": "012345" }` with the pending cookie. |
 
-Both endpoints return `{ "status": true }` on success. The browser must include credentials in each request. The sign-in challenge expires after ten minutes. Each code lasts up to five minutes, and a successful resend replaces it. Allow 30 seconds between sends and disable concurrent submissions. A challenge allows five incorrect codes total, including across resends.
+Both endpoints return `{ "status": true }` on success. The browser includes credentials in each request. The sign-in challenge expires after ten minutes. Each code lasts up to five minutes, and a successful resend replaces it. The server enforces a 30-second resend interval, and the UI waits at least 60 seconds. A challenge allows five incorrect codes total, including across resends.
 
 | Error | Frontend handling |
 | --- | --- |
@@ -135,7 +95,7 @@ Both endpoints return `{ "status": true }` on success. The browser must include 
 
 ## Password Recovery: Not Wired Yet
 
-The forgot-password and reset-password pages are present, but their submit handlers are placeholders. The backend does not configure a reset-email sender, so do not treat recovery as ready for frontend integration. Better Auth's documented endpoints, once the backend configures `emailAndPassword.sendResetPassword` and email delivery, are:
+Password recovery needs a reset-email sender and frontend pages. Better Auth documents the following endpoints for that integration.
 
 | Method | Endpoint | Request |
 | --- | --- | --- |
@@ -147,7 +107,7 @@ Use Better Auth's client methods (`requestPasswordReset`, `resetPassword`, and `
 
 ## Secret Handling
 
-The current `.env.example` contains a GitHub client secret temporarily for teammate setup. This is not a safe location: `.env.example` is intended to be committed, and the repository has already been pushed. Treat the current value as exposed and rotate/revoke it. As soon as the team can switch to a safer source, replace the example value with an empty placeholder and provide the credential through an ignored local `.env` or a deployment secret manager. Removing it from the latest file does not erase it from Git history; coordinate history cleanup if required. Never expose the client secret in a `VITE_*` variable or frontend bundle.
+The tracked `.env.example` has a populated GitHub client secret field. Replace it with a placeholder and revoke or rotate the credential if it was valid. Keep the replacement in an ignored local `.env` or a deployment secret store. Remove resolved environment values from CI output by using `docker compose config --quiet` for configuration validation. Keep the client secret out of `VITE_*` variables and frontend bundles.
 
 ## Better Auth References
 
