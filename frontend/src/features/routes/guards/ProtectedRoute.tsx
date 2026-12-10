@@ -4,6 +4,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Button } from "@/components/ui/Button";
 import { NavBar } from "@/components/layout/NavBar";
 import { FriendsPopover } from "@/features/friends/components/FriendsPopover";
+import { ActiveRoomCard } from "@/features/rooms/component/ActiveRoomCard";
 
 export function ProtectedRoute() {
   const { data: session, isPending, error, refetch } = authClient.useSession();
@@ -45,6 +46,10 @@ export function ProtectedRoute() {
       <div key={pathname} className="page-enter">
         <Outlet />
       </div>
+      {!matchPath("/room", pathname) && (
+        <ActiveRoomCard key={session.user.id} userId={session.user.id} />
+      )}
+      <FriendsPopover key={session.session.id} />
       <FriendsPopover key={session.session.id} />
     </>
   );

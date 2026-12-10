@@ -22,6 +22,7 @@ import type { RoomPreviewSettings } from "./RoomSettings";
 import { useEffect, useState } from "react";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 import { getSocket } from "@/lib/socket";
+import { forgetActiveRoom } from "@/features/rooms/lib/activeRoom";
 
 type LobbyFriend = {
   user: {
@@ -33,7 +34,9 @@ type LobbyFriend = {
 
 export default function RoomPage() {
   const [friends, setFriends] = useState<LobbyFriend[]>([]);
-  const [friendsStatus, setFriendsStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [friendsStatus, setFriendsStatus] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
   const [exitError, setExitError] = useState("");
   const [isExiting, setIsExiting] = useState(false);
   const { state } = useLocation();
@@ -149,6 +152,7 @@ export default function RoomPage() {
         return;
       }
 
+      if (settings.code) forgetActiveRoom(settings.code);
       navigate("/dashboard", { replace: true });
     } catch {
       setExitError(
@@ -298,7 +302,9 @@ export default function RoomPage() {
                   role={friendsStatus === "error" ? "alert" : "status"}
                   className={cn(
                     "mt-3 rounded-ui border border-dashed border-border px-3 py-4 text-center text-xs",
-                    friendsStatus === "error" ? "text-destructive" : "text-muted-foreground",
+                    friendsStatus === "error"
+                      ? "text-destructive"
+                      : "text-muted-foreground",
                   )}
                 >
                   {friendsStatus === "loading" && "Loading friends…"}
@@ -333,7 +339,6 @@ export default function RoomPage() {
                       </div>
                       <p className="max-w-full truncate text-xs" title={friend}>
                         {friend}
-
                       </p>
                     </li>
                   );

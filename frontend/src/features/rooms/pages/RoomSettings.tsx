@@ -12,6 +12,7 @@ import {
   type ProblemPage,
 } from "@/features/challenges/lib/problemApi";
 import type { ChallengeSummary } from "@/features/challenges/types/challenge";
+import { rememberActiveRoom } from "@/features/rooms/lib/activeRoom";
 
 type RoomSettingsProps = {
   open: boolean;
@@ -135,6 +136,7 @@ export function RoomSettings({ open, onClose }: RoomSettingsProps) {
       };
 
       onClose();
+      rememberActiveRoom(room.code);
       navigate("/room", {
         state: {
           ...settings,
