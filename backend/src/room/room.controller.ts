@@ -57,6 +57,13 @@ export class RoomController {
 		return this.rooms.list();
 	}
 
+	@ApiOperation({ summary: 'My active room (waiting or in progress), or null' })
+	@ApiOkResponse({ description: 'The room, or null' })
+	@Get('active')
+	active(@Session() session: UserSession) {
+		return this.rooms.findActiveForUser(session.user.id);
+	}
+
 	@ApiOperation({ summary: 'Get a room by its code (members, problem, status, timer)' })
 	@ApiParam({ name: 'code', example: 'aZ3kP9xQ2mLr7sTb' })
 	@ApiOkResponse({ description: 'The room' })
@@ -66,6 +73,7 @@ export class RoomController {
 		return this.rooms.findOneByCode(code);
 	}
 
+
 	@ApiOperation({ summary: 'Start the room (creator only, at least 2 members)' })
 	@ApiParam({ name: 'id', type: Number })
 	@ApiOkResponse({ description: 'The room, now in_progress with startedAt and endsAt' })
@@ -74,6 +82,16 @@ export class RoomController {
 	@Post(':id/start')
 	start(@Session() session: UserSession, @Param('id', ParseIntPipe) id: number) {
 		return this.rooms.start(session.user.id, id);
+	}
+
+	@ApiOperation({ summary: 'End the match for everyone (creator only)' })
+	@ApiParam({ name: 'id', type: Number })
+	@ApiOkResponse({ description: 'Room finished' })
+	@ApiForbiddenResponse({ description: 'Only the creator can end the room' })
+	@ApiConflictResponse({ description: 'Room is not in progress' })
+	@Post(':id/end')
+	end(@Session() session: UserSession, @Param('id', ParseIntPipe) id: number) {
+		return this.rooms.end(session.user.id, id);
 	}
 
 	@ApiOperation({ summary: 'Leave a waiting room (members only, the creator must close instead)' })

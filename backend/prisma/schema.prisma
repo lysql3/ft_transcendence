@@ -57,6 +57,8 @@ model User {
   createdRooms    Room[]       @relation("RoomCreator")
   wonRooms        Room[]       @relation("RoomWinner")
   roomMemberships RoomMember[] @relation("RoomMembership")
+  sentRoomInvites RoomInvite[] @relation("RoomInviter")
+  receivedRoomInvites RoomInvite[] @relation("RoomInvitee")
 
   // friends
   sentFriendRequests     Friendship[] @relation("FriendshipRequester")
@@ -182,6 +184,30 @@ model Submission {
 
 // ---------- Rooms ----------
 
+
+enum RoomInviteStatus {
+  pending
+  accepted
+  declined
+}
+
+model RoomInvite {
+  id            Int              @id @default(autoincrement())
+  roomId        Int
+  inviterId     String
+  inviteeId     String
+  status        RoomInviteStatus @default(pending)
+  createdAt     DateTime         @default(now())
+
+  room    Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  inviter User @relation("RoomInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  invitee User @relation("RoomInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, inviteeId])
+  @@index([inviteeId, status])
+  @@map("room_invite")
+}
+
 model Room {
   id              Int            @id @default(autoincrement())
   code            String         @unique @db.VarChar(32)
@@ -196,6 +222,7 @@ model Room {
   winnerId        String?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
+  invites         RoomInvite[]
 
   problem     Problem      @relation(fields: [problemId], references: [id])
   creator     User         @relation("RoomCreator", fields: [creatorId], references: [id], onDelete: Cascade)
