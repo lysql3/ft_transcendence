@@ -87,8 +87,8 @@ generate:
 restart-backend:
 	$(CMD_DEV) up -d --no-deps --force-recreate backend
 
-host-backend: db-up
-	$(LOAD_ENV) && cd backend && npm run prisma:generate && npm run start:dev
+host-backend: migrate-deploy
+	$(LOAD_ENV) && cd backend && npm run prisma:generate && npm run seed && npm run start:dev
 
 psql:
 	$(CMD_DEV) exec postgres sh -c 'psql -U "$$POSTGRES_USER" "$$POSTGRES_DB"'

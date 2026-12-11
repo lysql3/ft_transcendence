@@ -27,61 +27,19 @@ services:
     environment:
       - NODE_ENV=development
       - DEV_SKIP_OTP=${DEV_SKIP_OTP:-0}
-      - DEV_SEED_USERS=${DEV_SEED_USERS:-0}
-      - DEV_SEED_USER_1_EMAIL=${DEV_SEED_USER_1_EMAIL:-}
-      - DEV_SEED_USER_1_PASSWORD=${DEV_SEED_USER_1_PASSWORD:-}
-      - DEV_SEED_USER_2_EMAIL=${DEV_SEED_USER_2_EMAIL:-}
-      - DEV_SEED_USER_2_PASSWORD=${DEV_SEED_USER_2_PASSWORD:-}
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     volumes:
       - ./backend:/app
       - /app/node_modules
-    command: sh -c "npm run prisma:generate && npx tsx prisma/seed.ts && npm run start:dev"
+    command: ["sh", "-c", "npm run prisma:generate && npm run start:dev"]
     networks:
       - ft_tra_networks
       - judge_net
 
   backend-migrate:
     environment:
-      - PORT=3000
       - NODE_ENV=development
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-    command: npm run prisma:migrate:deploy
-
-  # seeding-problems---------------------------
-  problem-seed:
-    image: curlimages/curl:8.17.0
-    restart: "no"
-    entrypoint: ["/bin/sh", "/seed-problems.sh"]
-    command: ["http://backend:3000/api/problem", "/problem-seeds"]
-    depends_on:
-      backend:
-        condition: service_healthy
-    volumes:
-      - ./scripts/seed-problems.sh:/seed-problems.sh:ro
-      - ./scripts/problem-seeds:/problem-seeds:ro
-    networks:
-      - ft_tra_networks
-  # ---------------------------------------end
-  dev-user-seed:
-    image: ${COMPOSE_PROJECT_NAME}-backend-migrate
-    pull_policy: never
-    restart: "no"
-    command: ["./node_modules/.bin/tsx", "prisma/seed-dev-users.ts"]
-    environment:
-      NODE_ENV: development
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      DEV_SEED_USERS: ${DEV_SEED_USERS:-0}
-      DEV_SEED_USER_1_EMAIL: ${DEV_SEED_USER_1_EMAIL:-}
-      DEV_SEED_USER_1_PASSWORD: ${DEV_SEED_USER_1_PASSWORD:-}
-      DEV_SEED_USER_2_EMAIL: ${DEV_SEED_USER_2_EMAIL:-}
-      DEV_SEED_USER_2_PASSWORD: ${DEV_SEED_USER_2_PASSWORD:-}
-      DEV_SEED_FAKE_PASSWORD: ${DEV_SEED_FAKE_PASSWORD:-}
-    depends_on:
-      problem-seed:
-        condition: service_completed_successfully
-    networks:
-      - ft_tra_networks
 
   frontend:
     build:
@@ -90,11 +48,8 @@ services:
     init: true
     restart: "no"
     depends_on:
-      dev-user-seed:
-        condition: service_completed_successfully
-    # depends_on:
-    #   backend:
-    #     condition: service_healthy
+      backend:
+        condition: service_healthy
     environment:
       - NODE_ENV=development
       - BACKEND_URL=http://backend:3000

@@ -124,6 +124,20 @@ existing sessions.
 
 Uploaded avatars use persistent storage. Compose defaults to `./data/avatars/dev` and `./data/avatars/prod` when started through Make. Set `AVATAR_HOST_DIR` to choose a different host directory. [Image API and storage setup](backend/IMAGE_API.md#storage)
 
+### Optional seed accounts
+
+All three Compose modes apply database migrations and seed languages and ten coding challenges before starting the API. To create optional seed accounts, fill one or more of the ten slots in the root `.env`.
+
+```dotenv
+SEED_USER_1_NAME=
+SEED_USER_1_EMAIL=
+SEED_USER_1_PASSWORD=
+```
+
+A populated slot requires an email. The name defaults to the part of the email before `@`. Quote values containing spaces when running the backend directly on the host. Set a password of 8 to 128 characters when you need to sign in with the account. If you omit it, the seed generates an undisclosed password and gives the profile a sample rating and practice progress. Completely empty slots are skipped, and subsequent runs preserve existing accounts and passwords.
+
+Use email addresses that can receive the sign-in code when Brevo is enabled. For password-only testing in the mock development stack, use `make dev-mock DEV_SKIP_OTP=1`.
+
 ---
 
 ## Instructions
@@ -162,24 +176,6 @@ make down-dev
 - **Backend API:** Visit `http://localhost:3000/api/health`
 - **Database:** Connect via `localhost:5432` (`user: transcendence`, `db: transcendence_dev`)
 - **Adminer:** Visit `http://localhost:8080` and use `postgres` as the server with the development database credentials
-
-#### Optional development accounts
-
-Add these settings to your local `.env`, then run `make dev-d`. Use two distinct email addresses and passwords of 8 to 128 characters.
-
-```dotenv
-DEV_SEED_USERS=1
-DEV_SEED_USER_1_EMAIL=
-DEV_SEED_USER_1_PASSWORD=
-DEV_SEED_USER_2_EMAIL=
-DEV_SEED_USER_2_PASSWORD=
-```
-
-The seed creates missing accounts and makes both users friends with each other and with `dev_mira`, `dev_leon`, and `dev_zara`. Existing accounts keep their passwords and sign-in methods. The demo users have different Elo ratings and synthetic challenge progress.
-
-The two configured accounts can also sign in with GitHub first. The dev backend checks that GitHub verified the same email and that the password in `.env` matches the account's current password. Complete the usual sign-in OTP when it is enabled.
-
-To sign in as the demo users, set `DEV_SEED_FAKE_PASSWORD` to a shared test password and use the username with `@ft-tra.example.test` as the email address. Run `make dev-d DEV_SKIP_OTP=1` for password-only testing with those placeholder addresses.
 
 ---
 
@@ -222,11 +218,10 @@ make init-env
 Set `DATABASE_URL` in the root `.env` to reach PostgreSQL through `localhost` and the published database port. The template uses the Compose hostname `postgres`. Set `DEV_SKIP_OTP=1` in the local `.env` if developing without Brevo.
 
 ```bash
-make migrate-deploy
 make host-backend
 ```
 
-In a second terminal, run `npm --prefix frontend run dev` and open `http://localhost:5173`. Vite proxies the API and Socket.IO to the host backend on port 3000. For a populated challenge catalog and mock judge, use the containerized development mode.
+`make host-backend` applies migrations and seeds the local database before starting the API. In a second terminal, run `npm --prefix frontend run dev` and open `http://localhost:5173`. Vite proxies the API and Socket.IO to the host backend on port 3000. For mock code execution, use the containerized mock development mode.
 
 ---
 
@@ -403,7 +398,7 @@ Run `make init-env` and configure the production origin, secrets, and Brevo sett
 make prod-d
 ```
 
-That command starts or reuses the bundled Judge0 stack on `judge_net` and builds and starts the app. With `JUDGE0_LOCAL=0`, it creates the network and uses the configured external judge. The production migration service applies migrations and seeds languages before the backend starts. The dev stack seeds challenge fixtures separately, and production challenge seeding is a release task. For attached logs, use `make prod`.
+That command starts or reuses the bundled Judge0 stack on `judge_net` and builds and starts the app. With `JUDGE0_LOCAL=0`, it creates the network and uses the configured external judge. The `backend-migrate` service applies migrations, then seeds languages, challenges, and configured accounts before the API starts. Seeded challenge statements and tests are stored under `./data/problems`, which is shared by the migration and backend containers. For attached logs, use `make prod`.
 
 Run `make cgroup-check` to check whether the Docker host supports execution with the bundled worker. Run `make prod-ready` to test execution separately. It submits a small JavaScript program and waits up to 90 seconds for a worker to return an accepted verdict and the expected output. Inspect Judge0 with `docker compose -p judge0 -f judge0/docker-compose.yml logs server workers`.
 

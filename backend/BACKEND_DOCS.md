@@ -18,7 +18,7 @@ The NestJS backend serves REST under `/api` and handles Socket.IO connections. I
 | Practice execution and submissions | Run code with `POST /api/run`. Create a judged practice submission with `POST /api/submission` and fetch your own results. The submission service runs tests through Judge0, persists the verdict, and notifies the submitting user. [Run](src/run/run.controller.ts) · [Submissions](src/submission/submission.service.ts) |
 | Player analytics | Get your solved challenges, streak, rank, wins, recent rooms, and XP from `GET /api/analytics/me`. [Analytics](src/analytics/analytics.service.ts) |
 
-Before release, restrict the catalog and language mutation routes and the judge test route currently marked for testing. Update the seed flow alongside the authorization change. [Problems](src/problem/problem.controller.ts) · [Languages](src/language/language.controller.ts) · [Judge](src/judge/judge.controller.ts) · [Problem seed script](../scripts/seed-problems.sh)
+Before release, restrict the catalog and language mutation routes and the judge test route currently marked for testing. Startup seeding writes through Prisma before the API starts. [Problems](src/problem/problem.controller.ts) · [Languages](src/language/language.controller.ts) · [Judge](src/judge/judge.controller.ts) · [Problem seeder](prisma/seed-problems.ts)
 
 ## Arena rooms for 2–8 players
 
@@ -56,6 +56,6 @@ The [room service](src/room/room.service.ts) emits these events after its databa
 
 `PrismaService` uses `DATABASE_URL` to reach PostgreSQL. The schema links users to profiles, auth sessions and accounts, rooms through `RoomMember`, submissions, friendships, messages, and notifications. A `Room` has one challenge and an optional winner. A `Submission` has a user, problem, language, and an optional room. [Schema](prisma/schema.prisma)
 
-From the repository root, use `make migrate-dev` and `make generate` for development schema changes. Production uses `npm run prisma:migrate:deploy`. The production Prisma seed loads languages. Development Compose has a separate problem seed service. [Makefile](../Makefile) · [Prisma seed](prisma/seed.ts) · [Development Compose](../docker-compose.dev.yml)
+From the repository root, use `make migrate-dev` and `make generate` for development schema changes. In development, mock development, and production, the shared Compose migration service runs `npm run prisma:migrate:deploy` followed by `npm run seed`. The seed loads languages, bundled challenges, and configured users. The migration service and API share the challenge file mount. [Makefile](../Makefile) · [Prisma seed](prisma/seed.ts) · [Shared Compose service](../docker-compose.base.yml)
 
 Run `make test` for the backend unit suite and `make test-e2e` for the current Supertest smoke suite. The smoke suite supplies a mocked Prisma health dependency. Use a running stack to verify actual migrations, PostgreSQL-backed behavior, and a real Judge0 verdict. [Smoke suite](test/app.e2e-spec.ts) · [Setup and readiness checks](../README.md)
