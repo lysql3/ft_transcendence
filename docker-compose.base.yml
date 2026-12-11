@@ -1,3 +1,12 @@
+x-avatar-storage: &avatar-storage
+  type: bind
+  source: ${AVATAR_HOST_DIR:-./data/avatars/${COMPOSE_PROJECT_NAME}}
+  target: /app/data/avatars
+  bind:
+    create_host_path: true
+
+x-problem-storage: &problem-storage ./data/problems:/app/data/problems
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -19,6 +28,17 @@ services:
     networks:
       - ft_tra_networks
 
+  backend-storage-init:
+    image: node:24-alpine
+    user: "0:0"
+    restart: "no"
+    network_mode: none
+    entrypoint: ["chown"]
+    command: ["node:node", "/app/data/avatars", "/app/data/problems"]
+    volumes:
+      - *avatar-storage
+      - *problem-storage
+
   backend:
     build:
       context: ./backend
@@ -29,6 +49,7 @@ services:
       backend-migrate:
         condition: service_completed_successfully
     environment:
+      AVATAR_STORAGE_DIR: /app/data/avatars
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-generate-a-long-random-value}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
@@ -52,18 +73,56 @@ services:
       - ft_tra_networks
       - judge_net
     volumes:
-      - ./data/problems:/app/data/problems
+      - *problem-storage
+      - *avatar-storage
 
   backend-migrate:
     build:
       context: ./backend
       target: build
+    user: node
     restart: "no"
+    command: ["sh", "-c", "npm run prisma:migrate:deploy && npm run seed"]
     depends_on:
       postgres:
         condition: service_healthy
+      backend-storage-init:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://transcendence:devpassword@postgres:5432/transcendence}
+      SEED_USER_1_NAME: ${SEED_USER_1_NAME:-}
+      SEED_USER_1_EMAIL: ${SEED_USER_1_EMAIL:-}
+      SEED_USER_1_PASSWORD: ${SEED_USER_1_PASSWORD:-}
+      SEED_USER_2_NAME: ${SEED_USER_2_NAME:-}
+      SEED_USER_2_EMAIL: ${SEED_USER_2_EMAIL:-}
+      SEED_USER_2_PASSWORD: ${SEED_USER_2_PASSWORD:-}
+      SEED_USER_3_NAME: ${SEED_USER_3_NAME:-}
+      SEED_USER_3_EMAIL: ${SEED_USER_3_EMAIL:-}
+      SEED_USER_3_PASSWORD: ${SEED_USER_3_PASSWORD:-}
+      SEED_USER_4_NAME: ${SEED_USER_4_NAME:-}
+      SEED_USER_4_EMAIL: ${SEED_USER_4_EMAIL:-}
+      SEED_USER_4_PASSWORD: ${SEED_USER_4_PASSWORD:-}
+      SEED_USER_5_NAME: ${SEED_USER_5_NAME:-}
+      SEED_USER_5_EMAIL: ${SEED_USER_5_EMAIL:-}
+      SEED_USER_5_PASSWORD: ${SEED_USER_5_PASSWORD:-}
+      SEED_USER_6_NAME: ${SEED_USER_6_NAME:-}
+      SEED_USER_6_EMAIL: ${SEED_USER_6_EMAIL:-}
+      SEED_USER_6_PASSWORD: ${SEED_USER_6_PASSWORD:-}
+      SEED_USER_7_NAME: ${SEED_USER_7_NAME:-}
+      SEED_USER_7_EMAIL: ${SEED_USER_7_EMAIL:-}
+      SEED_USER_7_PASSWORD: ${SEED_USER_7_PASSWORD:-}
+      SEED_USER_8_NAME: ${SEED_USER_8_NAME:-}
+      SEED_USER_8_EMAIL: ${SEED_USER_8_EMAIL:-}
+      SEED_USER_8_PASSWORD: ${SEED_USER_8_PASSWORD:-}
+      SEED_USER_9_NAME: ${SEED_USER_9_NAME:-}
+      SEED_USER_9_EMAIL: ${SEED_USER_9_EMAIL:-}
+      SEED_USER_9_PASSWORD: ${SEED_USER_9_PASSWORD:-}
+      SEED_USER_10_NAME: ${SEED_USER_10_NAME:-}
+      SEED_USER_10_EMAIL: ${SEED_USER_10_EMAIL:-}
+      SEED_USER_10_PASSWORD: ${SEED_USER_10_PASSWORD:-}
+    volumes:
+      - *problem-storage
+      - ./scripts/problem-seeds:/scripts/problem-seeds:ro
     networks:
       - ft_tra_networks
 

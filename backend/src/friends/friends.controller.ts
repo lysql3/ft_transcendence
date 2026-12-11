@@ -10,7 +10,7 @@ import type { UserSession } from '@thallesp/nestjs-better-auth';
 import { FriendsService } from './friends.service.js';
 import { SendFriendRequestDto } from './dto/send-friend-request.dto.js';
 import { ListRequestsQueryDto } from './dto/list-requests-query.dto.js';
-import { FriendshipDto } from './dto/friend.dto.js';
+import { AcceptedFriendshipDto, FriendshipDto } from './dto/friend.dto.js';
 
 @ApiTags('Friends')
 @ApiCookieAuth('better-auth.session_token')
@@ -18,8 +18,8 @@ import { FriendshipDto } from './dto/friend.dto.js';
 export class FriendsController {
   constructor(private readonly friends: FriendsService) {}
 
-  @ApiOperation({ summary: 'List my accepted friends' })
-  @ApiOkResponse({ type: [FriendshipDto] })
+  @ApiOperation({ summary: 'List my accepted friends and their online status' })
+  @ApiOkResponse({ type: [AcceptedFriendshipDto] })
   @Get()
   list(@Session() session: UserSession) {
     return this.friends.listFriends(session.user.id);

@@ -13,3 +13,7 @@ export class FriendshipDto {
   @ApiProperty({ type: () => FriendUserDto }) user: FriendUserDto;
   @ApiProperty() createdAt: Date;
 }
+
+export class AcceptedFriendshipDto extends FriendshipDto {
+  @ApiProperty({ description: 'Whether the friend has a connected session' }) online: boolean;
+}

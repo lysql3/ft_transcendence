@@ -1,0 +1,47 @@
+{
+  "title": "Storm Grid Tolls",
+  "slug": "storm-grid-tolls",
+  "difficulty": "hard",
+  "tags": [
+    "dynamic programming",
+    "algorithms"
+  ],
+  "description": "A courier must cross a grid from the top-left cell to the bottom-right cell, moving one cell right or down at each step. Blocked cells cannot be entered. Every cell visited costs its toll, including the start and destination. The courier has a pass that can waive the toll of at most one other cell on the route. If the start and destination are the same cell, pay its toll once.\n\n## Input\n\nThe first line contains the number of rows `r` and columns `c` (`1 <= r, c <= 200`). Each of the next `r` lines contains `c` integers. A value of `-1` marks a blocked cell. Any other value is a toll between `0` and `1000000000`. The start and destination are open.\n\n## Output\n\nPrint the minimum total toll, or `-1` if there is no route. The total may exceed the range of a signed 32-bit integer.",
+  "testCases": [
+    {
+      "input": "3 4\n1 6 30 2\n2 -1 18 2\n4 20 3 1\n",
+      "expectedOutput": "11\n",
+      "isHidden": false
+    },
+    {
+      "input": "1 1\n7\n",
+      "expectedOutput": "7\n",
+      "isHidden": true
+    },
+    {
+      "input": "1 2\n5 9\n",
+      "expectedOutput": "14\n",
+      "isHidden": true
+    },
+    {
+      "input": "2 2\n0 -1\n-1 0\n",
+      "expectedOutput": "-1\n",
+      "isHidden": true
+    },
+    {
+      "input": "2 3\n0 0 50\n40 0 0\n",
+      "expectedOutput": "0\n",
+      "isHidden": true
+    },
+    {
+      "input": "1 5\n1000000000 1000000000 1000000000 1000000000 1000000000\n",
+      "expectedOutput": "4000000000\n",
+      "isHidden": true
+    },
+    {
+      "input": "3 3\n0 1 100\n5 -1 1\n5 5 0\n",
+      "expectedOutput": "2\n",
+      "isHidden": true
+    }
+  ]
+}

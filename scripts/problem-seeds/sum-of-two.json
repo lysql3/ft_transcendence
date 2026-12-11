@@ -6,6 +6,9 @@
   "description": "## Input\n\nTwo space-separated integers between -1000 and 1000.\n\n## Output\n\nPrint the sum of the two integers.",
   "testCases": [
     { "input": "38 -6\n", "expectedOutput": "32\n", "isHidden": false },
-    { "input": "-7 -3\n", "expectedOutput": "-10\n", "isHidden": true }
+    { "input": "-7 -3\n", "expectedOutput": "-10\n", "isHidden": true },
+    { "input": "-1000 1000\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "1000 1000\n", "expectedOutput": "2000\n", "isHidden": true },
+    { "input": "0 -1\n", "expectedOutput": "-1\n", "isHidden": true }
   ]
 }
