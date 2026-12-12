@@ -30,6 +30,8 @@ All room endpoints require a session. Room creation accepts a capacity from 2 to
 | `GET /api/room` | List public waiting rooms. |
 | `GET /api/room/:code` | Read a room by its join code. Any signed-in user with the code can currently read the roster. |
 | `POST /api/room/join` | Join a waiting room by code. The service checks active membership and capacity in a transaction. |
+| `POST /api/room/:id/invite` | Invite an accepted friend from a waiting room you belong to. Send `{ "friendId": "user-id" }`. Returns the invitation and sends a `room_invite` notification containing `payload.inviteId`. |
+| `POST /api/room/invites/:inviteId/accept` | Accept a pending invitation addressed to you. Send an empty body. Returns the joined room with its members. |
 | `POST /api/room/:id/start` | The creator starts the room with at least two players. The server stores the start time and deadline. |
 | `POST /api/room/:id/leave` | A non-creator member leaves a waiting room. |
 | `DELETE /api/room/:id` | The creator closes a waiting room. |
