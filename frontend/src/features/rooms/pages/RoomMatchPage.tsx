@@ -6,7 +6,7 @@ import ChallengeWorkspace from "@/features/challenges/components/ChallengeWorksp
 import { getProblem } from "@/features/challenges/lib/problemApi";
 import type { Challenge } from "@/features/challenges/types/challenge";
 import { getSocket } from "@/lib/socket";
-import { ForfeitMatchButton } from "../component/ForfeitMatchButton";
+import { MatchExitButton } from "../component/MatchExitButton";
 import { MatchResultPopup } from "../component/MatchResultPopup";
 import { MatchTimer } from "../component/MatchTimer";
 
@@ -173,6 +173,7 @@ export default function RoomMatchPage() {
     );
   if (!match) return <Spinner label="Loading match" />;
 
+  const isHost = session?.user.id === match.creatorId;
   const winnerId = result?.winnerId;
   const winnerName = winnerId
     ? match.members.find((member) => member.userId === winnerId)?.user.username ||
@@ -187,8 +188,20 @@ export default function RoomMatchPage() {
         {!result && (
           <div className="flex flex-wrap items-center gap-inline">
             <MatchTimer endsAt={match.endsAt} />
-            {session?.user.id && session.user.id !== match.creatorId && (
-              <ForfeitMatchButton roomId={match.id} />
+            {session?.user.id && (
+              <MatchExitButton
+                roomId={match.id}
+                isHost={isHost}
+                onSuccess={() => {
+                  if (isHost) {
+                    setResult((current) =>
+                      current ?? { roomId: match.id, winnerId: null },
+                    );
+                  } else {
+                    navigate("/dashboard", { replace: true });
+                  }
+                }}
+              />
             )}
           </div>
         )}

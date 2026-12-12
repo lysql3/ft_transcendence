@@ -73,15 +73,18 @@ export default function RoomPage() {
     if (roomId == null) return;
 
     const socket = getSocket();
-    let membersRequest: AbortController | undefined;
+    let roomRequest: AbortController | undefined;
+    let statusTimer: number | undefined;
     let disposed = false;
 
-    async function refreshMembers() {
+    async function refreshRoom() {
       if (!roomCode) return;
 
-      membersRequest?.abort();
+      window.clearTimeout(statusTimer);
+      roomRequest?.abort();
       const controller = new AbortController();
-      membersRequest = controller;
+      roomRequest = controller;
+      const { signal } = controller;
 
       try {
         const response = await fetch(
@@ -89,7 +92,7 @@ export default function RoomPage() {
           {
             credentials: "include",
             cache: "no-store",
-            signal: controller.signal,
+            signal,
           },
         );
 
@@ -98,7 +101,7 @@ export default function RoomPage() {
         const room: { members: RoomMember[]; status: string } =
           await response.json();
 
-        if (controller.signal.aborted) return;
+        if (signal.aborted) return;
         if (room.status === "in_progress") {
           navigate(`/room/${roomId}/match`, { replace: true });
           return;
@@ -106,12 +109,16 @@ export default function RoomPage() {
         setMembers(room.members);
       } catch {
         // Keep the current list if the request is cancelled or the network is down.
+      } finally {
+        if (!isHost && !signal.aborted) {
+          statusTimer = window.setTimeout(() => void refreshRoom(), 5_000);
+        }
       }
     }
 
     function subscribe() {
       socket.timeout(5_000).emit("room:subscribe", { roomId }, () => {
-        if (!disposed) void refreshMembers();
+        if (!disposed) void refreshRoom();
       });
     }
 
@@ -133,7 +140,7 @@ export default function RoomPage() {
           return current;
         return [...current, { userId: event.userId }];
       });
-      void refreshMembers();
+      void refreshRoom();
     }
 
     function handleMemberLeft(event: { roomId: number; userId: string }) {
@@ -142,7 +149,7 @@ export default function RoomPage() {
       setMembers((current) =>
         current.filter(({ userId }) => userId !== event.userId),
       );
-      void refreshMembers();
+      void refreshRoom();
     }
 
     socket.on("connect", subscribe);
@@ -153,12 +160,13 @@ export default function RoomPage() {
     if (socket.connected) {
       subscribe();
     } else {
-      void refreshMembers();
+      void refreshRoom();
     }
 
     return () => {
       disposed = true;
-      membersRequest?.abort();
+      window.clearTimeout(statusTimer);
+      roomRequest?.abort();
       startRequest.current?.abort();
       socket.off("connect", subscribe);
       socket.off("room:closed", handleRoomClosed);
