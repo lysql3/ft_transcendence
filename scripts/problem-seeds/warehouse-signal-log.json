@@ -1,0 +1,37 @@
+{
+  "title": "Warehouse Signal Log",
+  "slug": "warehouse-signal-log",
+  "difficulty": "medium",
+  "tags": [
+    "data structures",
+    "algorithms"
+  ],
+  "description": "A warehouse receives crates marked with product IDs. Crates leave in arrival order, and several crates can share a product ID. After every event, report how many distinct product IDs are still represented in the warehouse. The warehouse starts empty.\n\n## Input\n\nThe first line contains the number of events `q` (`1 <= q <= 100000`). Each of the next `q` lines is one of the following commands.\n\n- `ARRIVE x` adds one crate marked with product ID `x` (`1 <= x <= 1000000000`).\n- `DISPATCH` removes the crate that has been waiting longest. An empty warehouse stays empty.\n\n## Output\n\nPrint the number of distinct product IDs after each event, one per line.",
+  "testCases": [
+    {
+      "input": "8\nARRIVE 8\nARRIVE 3\nARRIVE 8\nDISPATCH\nDISPATCH\nARRIVE 4\nDISPATCH\nDISPATCH\n",
+      "expectedOutput": "1\n2\n2\n2\n1\n2\n1\n0\n",
+      "isHidden": false
+    },
+    {
+      "input": "6\nDISPATCH\nDISPATCH\nARRIVE 12\nARRIVE 12\nDISPATCH\nDISPATCH\n",
+      "expectedOutput": "0\n0\n1\n1\n1\n0\n",
+      "isHidden": true
+    },
+    {
+      "input": "8\nARRIVE 1\nARRIVE 2\nARRIVE 3\nDISPATCH\nARRIVE 2\nDISPATCH\nDISPATCH\nDISPATCH\n",
+      "expectedOutput": "1\n2\n3\n2\n2\n2\n1\n0\n",
+      "isHidden": true
+    },
+    {
+      "input": "1\nARRIVE 1000000000\n",
+      "expectedOutput": "1\n",
+      "isHidden": true
+    },
+    {
+      "input": "5\nARRIVE 9\nDISPATCH\nARRIVE 9\nARRIVE 10\nDISPATCH\n",
+      "expectedOutput": "1\n0\n1\n2\n1\n",
+      "isHidden": true
+    }
+  ]
+}

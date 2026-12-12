@@ -1,5 +1,4 @@
-import { randomUUID } from 'crypto';
-import { mkdir,readFile, writeFile, rm } from 'fs/promises';
+import { mkdir, readFile, writeFile, rm } from 'fs/promises';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateProblemDto } from './dto/create-problem.dto.js';
 import { ListProblemsQueryDto } from './dto/list-problems-query.dto.js';
@@ -13,8 +12,7 @@ import {
 } from '@nestjs/common';
 import { basename, dirname, join } from 'path/posix';
 import { Prisma, type Problem } from '../generated/prisma/client.js';
-
-const DATA_DIR = join(process.cwd(), 'data');
+import { createProblem, PROBLEM_DATA_DIR as DATA_DIR } from './create-problem.js';
 
 type ProblemListItem = Pick<
   Problem,
@@ -29,46 +27,13 @@ export class ProblemService {
 	constructor(private readonly prisma: PrismaService) {}
 
 	async create(dto: CreateProblemDto) {
-		const existing = await this.prisma.problem.findUnique({
-			where: { slug: dto.slug },
-		});
-		if (existing) {
-			throw new BadRequestException(`Slug "${dto.slug}" already exists`);
-		}
-
-		const folder = `problems/${dto.slug}`;
-		const absFolder = join(DATA_DIR, folder);
-
 		try {
-			await mkdir(join(absFolder, 'tests'), { recursive: true });
-			await writeFile(join(absFolder, 'description.md'), dto.description, 'utf-8');
-
-			for (const [i, tc] of dto.testCases.entries()) {
-				const n = i + 1;
-				await writeFile(join(absFolder, 'tests', `${n}.in`), tc.input, 'utf-8');
-				await writeFile(join(absFolder, 'tests', `${n}.out`), tc.expectedOutput, 'utf-8');
+			return await createProblem(this.prisma, dto);
+		} catch (error) {
+			if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+				throw new BadRequestException(`Slug "${dto.slug}" already exists`);
 			}
-
-			return await this.prisma.problem.create({
-				data: {
-					title: dto.title,
-					slug: dto.slug,
-					tags: dto.tags,
-					difficulty: dto.difficulty,
-					descriptionPath: `${folder}/description.md`,
-					testCases: {
-						create: dto.testCases.map((tc, i) => ({
-							inputPath: `${folder}/tests/${i + 1}.in`,
-							outputPath: `${folder}/tests/${i + 1}.out`,
-							isHidden: tc.isHidden ?? true,
-						})),
-					},
-				},
-				include: { testCases: true },
-			});
-		} catch (e) {
-			await rm(absFolder, { recursive: true, force: true });
-			throw e;
+			throw error;
 		}
 	}
 
@@ -81,7 +46,10 @@ export class ProblemService {
 		filters.push(Prisma.sql`"difficulty" = ${query.difficulty}`);
 	  }
 	  if (query.tag) {
-		filters.push(Prisma.sql`"tags" @> ARRAY[${query.tag}]::text[]`);
+		filters.push(Prisma.sql`EXISTS (
+		  SELECT 1 FROM unnest("tags") AS problem_tag(tag)
+		  WHERE LOWER(problem_tag.tag) = LOWER(${query.tag})
+		)`);
 	  }
 
 	  const search = query.search?.trim();
@@ -210,11 +178,11 @@ export class ProblemService {
 	async remove(id: number) {
 		const problem = await this.prisma.problem.findUnique({
 			where: { id },
-			include: { _count: { select: { submissions: true, matches: true } } },
+			include: { _count: { select: { submissions: true, rooms: true } } },
 		});
 		if (!problem) throw new NotFoundException(`Problem ${id} not found`);
 
-		if (problem._count.submissions > 0 || problem._count.matches > 0) {
+		if (problem._count.submissions > 0 || problem._count.rooms > 0) {
 			throw new ConflictException(
 				`Problem ${id} is used by submissions or matches and cannot be deleted`,
 			);

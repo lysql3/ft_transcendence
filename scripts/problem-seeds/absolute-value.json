@@ -14,6 +14,21 @@
       "input": "0\n",
       "expectedOutput": "0\n",
       "isHidden": true
+    },
+    {
+      "input": "-1000\n",
+      "expectedOutput": "1000\n",
+      "isHidden": true
+    },
+    {
+      "input": "1000\n",
+      "expectedOutput": "1000\n",
+      "isHidden": true
+    },
+    {
+      "input": "13\n",
+      "expectedOutput": "13\n",
+      "isHidden": true
     }
   ]
 }

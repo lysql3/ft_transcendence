@@ -24,9 +24,11 @@ import { ChatModule } from './chat/chat.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { RoomModule } from './room/room.module.js';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
 	imports: [
+		ScheduleModule.forRoot(),
 		ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
 		HealthModule,
 		PrismaModule,

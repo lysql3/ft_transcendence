@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import type { Socket } from 'socket.io';
 import { ChatService } from '../chat/chat.service.js';
+import { FriendsService } from '../friends/friends.service.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { RoomService } from '../room/room.service.js';
 import { EventsGateway } from './events.gateway.js';
@@ -16,6 +17,7 @@ describe('EventsGateway', () => {
         { provide: ChatService, useValue: { send: vi.fn() } },
         { provide: RealtimeService, useValue: {} },
         { provide: RoomService, useValue: { isMember: vi.fn() } },
+        { provide: FriendsService, useValue: { listAcceptedFriendIds: vi.fn() } },
       ],
     }).compile();
 

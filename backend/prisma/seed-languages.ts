@@ -1,12 +1,8 @@
 import type { PrismaClient } from '../src/generated/prisma/client.js';
 
 export async function seedLanguages(prisma: Pick<PrismaClient, 'language'>) {
-  for (const name of ['python', 'cpp', 'javascript']) {
-    await prisma.language.upsert({
-      where: { name },
-      update: {},
-      create: { name },
-    });
-    console.log(`Language "${name}" ready`);
-  }
+  await prisma.language.createMany({
+    data: ['python', 'cpp', 'javascript'].map((name) => ({ name })),
+    skipDuplicates: true,
+  });
 }

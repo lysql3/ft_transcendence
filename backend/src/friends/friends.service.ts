@@ -8,6 +8,7 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 
 const publicUser = {
   id: true,
@@ -16,29 +17,48 @@ const publicUser = {
   profile: { select: { elo: true } },
 } satisfies Prisma.UserSelect;
 
+function acceptedFriendshipsWhere(userId: string): Prisma.FriendshipWhereInput {
+  return {
+    status: 'accepted',
+    OR: [{ requesterId: userId }, { addresseeId: userId }],
+  };
+}
+
 @Injectable()
 export class FriendsService {
   constructor(
 	private readonly prisma: PrismaService,
 	private readonly notifications: NotificationsService,
+	private readonly realtime: RealtimeService,
   ) {}
 
   async listFriends(userId: string) {
     const rows = await this.prisma.friendship.findMany({
-      where: {
-        status: 'accepted',
-        OR: [{ requesterId: userId }, { addresseeId: userId }],
-      },
+      where: acceptedFriendshipsWhere(userId),
       include: { requester: { select: publicUser }, addressee: { select: publicUser } },
       orderBy: { updatedAt: 'desc' },
     });
 
-    return rows.map((f) => ({
-      id: f.id,
-      status: f.status,
-      createdAt: f.createdAt,
-      user: f.requesterId === userId ? f.addressee : f.requester,
-    }));
+    return rows.map((friendship) => {
+      const user = friendship.requesterId === userId ? friendship.addressee : friendship.requester;
+      return {
+        id: friendship.id,
+        status: friendship.status,
+        createdAt: friendship.createdAt,
+        user,
+        online: this.realtime.isUserOnline(user.id),
+      };
+    });
+  }
+
+  async listAcceptedFriendIds(userId: string): Promise<string[]> {
+    const rows = await this.prisma.friendship.findMany({
+      where: acceptedFriendshipsWhere(userId),
+      select: { requesterId: true, addresseeId: true },
+    });
+    return rows.map(({ requesterId, addresseeId }) =>
+      requesterId === userId ? addresseeId : requesterId,
+    );
   }
 
   async listRequests(userId: string, direction: 'incoming' | 'outgoing') {

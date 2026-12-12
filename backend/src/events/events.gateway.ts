@@ -15,7 +15,8 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { createAuth } from '../auth.js';
 import { ChatService } from '../chat/chat.service.js';
 import { SendMessageDto } from '../chat/dto/send-message.dto.js';
-import { RealtimeService } from '../realtime/realtime.service.js';
+import { FriendsService } from '../friends/friends.service.js';
+import { RealtimeService, userRoomPrefix } from '../realtime/realtime.service.js';
 import { RoomService } from '../room/room.service.js';
 
 type Auth = ReturnType<typeof createAuth>;
@@ -40,11 +41,31 @@ export class EventsGateway
 		private readonly chat: ChatService,
 		private readonly realtime: RealtimeService,
 		private readonly rooms: RoomService,
+		private readonly friends: FriendsService,
 	) {}
 
 	afterInit(server: Server) {
 		this.realtime.server = server;
+		const adapter = server.of('/').adapter;
+		const onRoomChange = (room: string) => {
+			if (!room.startsWith(userRoomPrefix)) return;
+			const userId = room.slice(userRoomPrefix.length);
+			void this.publishPresence(userId).catch((error: unknown) => {
+				this.logger.error('Failed to publish friend presence', error);
+			});
+		};
+		adapter.on('create-room', onRoomChange);
+		adapter.on('delete-room', onRoomChange);
 		this.logger.log('EventsGateway initialized');
+	}
+
+	private async publishPresence(userId: string) {
+		const friendIds = await this.friends.listAcceptedFriendIds(userId);
+		// Read after the database query so a quick reconnect cannot publish stale state.
+		const online = this.realtime.isUserOnline(userId);
+		for (const friendId of friendIds) {
+			this.realtime.emitToUser(friendId, 'friend:presence', { userId, online });
+		}
 	}
 
 	async handleConnection(client: Socket) {
@@ -52,6 +73,7 @@ export class EventsGateway
 			headers: fromNodeHeaders(client.handshake.headers),
 		});
 
+		if (client.disconnected) return;
 		if (!session) {
 			this.logger.warn(`Unauthenticated client refused: ${client.id}`);
 			client.disconnect();
@@ -60,7 +82,7 @@ export class EventsGateway
 
 		(client.data as SocketData).userId = session.user.id;
 
-		await client.join(`user:${session.user.id}`);
+		await client.join(userRoomPrefix + session.user.id);
 		this.logger.log(`Client ${client.id} joined user:${session.user.id}`);
 	}
 
