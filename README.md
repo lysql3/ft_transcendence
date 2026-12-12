@@ -210,12 +210,12 @@ Set `PROD_PUBLIC_URL` in `.env` to the browser-facing HTTPS origin if you use a 
 Install backend and frontend dependencies from their committed lockfiles.
 
 ```bash
-npm --prefix backend ci
+npm --prefix backend ci --include=dev
 npm --prefix frontend ci
 make init-env
 ```
 
-Set `DATABASE_URL` in the root `.env` to reach PostgreSQL through `localhost` and the published database port. The template uses the Compose hostname `postgres`. Set `DEV_SKIP_OTP=1` in the local `.env` if developing without Brevo.
+The host migration targets and `make host-backend` use the `POSTGRES_*` settings in `.env` to connect through `localhost` and the published database port. `make generate` uses the backend's installed Prisma CLI and can run without PostgreSQL. Set `DEV_SKIP_OTP=1` in `.env` if developing without Brevo.
 
 ```bash
 make host-backend
