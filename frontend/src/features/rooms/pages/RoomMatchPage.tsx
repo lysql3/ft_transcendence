@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Spinner } from "@/components/ui/Spinner";
+import { authClient } from "@/features/auth/lib/authClient";
 import ChallengeWorkspace from "@/features/challenges/components/ChallengeWorkspace";
 import { getProblem } from "@/features/challenges/lib/problemApi";
 import type { Challenge } from "@/features/challenges/types/challenge";
+import { ForfeitMatchButton } from "../component/ForfeitMatchButton";
 import { MatchTimer } from "../component/MatchTimer";
 
 type ActiveMatch = {
@@ -11,11 +13,15 @@ type ActiveMatch = {
   status: "waiting" | "in_progress";
   endsAt: string | null;
   problem: { slug: string } | null;
+  creatorId: string;
 };
 
 export default function RoomMatchPage() {
   const { roomId } = useParams();
+  const { data: session } = authClient.useSession();
   const [match, setMatch] = useState<{
+    id: number;
+    creatorId: string;
     challenge: Challenge;
     endsAt: number;
   } | null>(null);
@@ -56,7 +62,9 @@ export default function RoomMatchPage() {
         }
 
         const challenge = await getProblem(room.problem.slug, signal);
-        if (!signal.aborted) setMatch({ challenge, endsAt });
+        if (!signal.aborted) {
+          setMatch({ id: room.id, creatorId: room.creatorId, challenge, endsAt });
+        }
       } catch (failure) {
         if (!signal.aborted) {
           setError(
@@ -84,7 +92,12 @@ export default function RoomMatchPage() {
     <main className="p-gutter">
       <header className="mb-gutter flex flex-wrap items-center justify-between gap-inline">
         <h1 className="text-xl font-bold tracking-ui">Room Match</h1>
-        <MatchTimer endsAt={match.endsAt} />
+        <div className="flex flex-wrap items-center gap-inline">
+          <MatchTimer endsAt={match.endsAt} />
+          {session?.user.id && session.user.id !== match.creatorId && (
+            <ForfeitMatchButton roomId={match.id} />
+          )}
+        </div>
       </header>
 
       <ChallengeWorkspace challenge={match.challenge} />
