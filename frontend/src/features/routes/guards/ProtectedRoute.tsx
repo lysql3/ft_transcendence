@@ -46,9 +46,10 @@ export function ProtectedRoute() {
       <div key={pathname} className="page-enter">
         <Outlet />
       </div>
-      {!matchPath("/room", pathname) && (
-        <ActiveRoomCard key={`active-room-${session.session.id}`} />
-      )}
+      {!matchPath("/room", pathname) &&
+        !matchPath("/room/:roomId/match", pathname) && (
+          <ActiveRoomCard key={`active-room-${session.session.id}`} />
+        )}
       <FriendsPopover key={`friends-${session.session.id}`} />
     </>
   );

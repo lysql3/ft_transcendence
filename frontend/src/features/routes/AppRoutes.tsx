@@ -13,6 +13,7 @@ import RoomPage from "@/features/rooms/pages/RoomPage";
 import ChallengePage from "@/features/challenges/pages/ChallengePage";
 import SettingsPage from "../settings/pages/SettingsPage";
 import ChooseUsernamePage from "../auth/pages/ChooseUsernamePage";
+import RoomMatchPage from "@/features/rooms/pages/RoomMatchPage";
 
 import { ProtectedRoute } from "./guards/ProtectedRoute";
 import { GuestRoute } from "./guards/GuestRoute";
@@ -68,6 +69,7 @@ export function AppRoutes() {
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/challenges/:slug" element={<ChallengePage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/room/:roomId/match" element={<RoomMatchPage />} />
       </Route>
 
       <Route element={<GuestLayout />}>

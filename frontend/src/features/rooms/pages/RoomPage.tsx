@@ -19,7 +19,7 @@ import { authClient } from "@/features/auth/lib/authClient";
 import { cn } from "@/lib/cn";
 import { getIdenticonUrl } from "@/lib/identicon";
 import type { RoomPreviewSettings } from "./RoomSettings";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 import { getSocket } from "@/lib/socket";
 
@@ -48,8 +48,6 @@ export default function RoomPage() {
         creatorId?: string;
         members?: RoomMember[];
         status?: "waiting" | "in_progress";
-        startedAt?: string | null;
-        endsAt?: string | null;
       })
     | null;
   const [friends, setFriends] = useState<LobbyFriend[]>([]);
@@ -58,23 +56,18 @@ export default function RoomPage() {
   >("loading");
   const [exitError, setExitError] = useState("");
   const [isExiting, setIsExiting] = useState(false);
-  const [startStatus, setStartStatus] = useState<
-    "idle" | "starting" | "started"
-  >(() => (settings?.status === "in_progress" ? "started" : "idle"));
-  const [roomTiming, setRoomTiming] = useState<{
-    startedAt: string;
-    endsAt: string;
-  } | null>(() =>
-    settings?.startedAt && settings.endsAt
-      ? { startedAt: settings.startedAt, endsAt: settings.endsAt }
-      : null,
-  );
+  const [isStarting, setIsStarting] = useState(false);
+  const startRequest = useRef<AbortController | null>(null);
   const [startError, setStartError] = useState("");
   const { data: session } = authClient.useSession();
   const navigate = useNavigate();
   const roomId = settings?.id;
   const roomCode = settings?.code;
   const [members, setMembers] = useState(() => settings?.members ?? []);
+
+  const isHost = Boolean(
+    settings?.creatorId && settings.creatorId === session?.user.id,
+  );
 
   useEffect(() => {
     if (roomId == null) return;
@@ -102,11 +95,15 @@ export default function RoomPage() {
 
         if (!response.ok) return;
 
-        const room: { members: RoomMember[] } = await response.json();
+        const room: { members: RoomMember[]; status: string } =
+          await response.json();
 
-        if (!controller.signal.aborted) {
-          setMembers(room.members);
+        if (controller.signal.aborted) return;
+        if (room.status === "in_progress") {
+          navigate(`/room/${roomId}/match`, { replace: true });
+          return;
         }
+        setMembers(room.members);
       } catch {
         // Keep the current list if the request is cancelled or the network is down.
       }
@@ -123,18 +120,9 @@ export default function RoomPage() {
       navigate("/dashboard", { replace: true });
     }
 
-    function handleRoomStarted(event: {
-      roomId: number;
-      startedAt: string;
-      endsAt: string;
-    }) {
-      if (event.roomId !== roomId) return;
-
-      setRoomTiming({
-        startedAt: event.startedAt,
-        endsAt: event.endsAt,
-      });
-      setStartStatus("started");
+    function handleRoomStarted(event: { roomId: number }) {
+      if (event.roomId !== roomId || isHost) return;
+      navigate(`/room/${event.roomId}/match`, { replace: true });
     }
 
     function handleMemberJoined(event: { roomId: number; userId: string }) {
@@ -159,6 +147,7 @@ export default function RoomPage() {
 
     socket.on("connect", subscribe);
     socket.on("room:closed", handleRoomClosed);
+    socket.on("room:started", handleRoomStarted);
     socket.on("room:member_joined", handleMemberJoined);
     socket.on("room:member_left", handleMemberLeft);
     if (socket.connected) {
@@ -170,6 +159,7 @@ export default function RoomPage() {
     return () => {
       disposed = true;
       membersRequest?.abort();
+      startRequest.current?.abort();
       socket.off("connect", subscribe);
       socket.off("room:closed", handleRoomClosed);
       socket.off("room:member_joined", handleMemberJoined);
@@ -179,7 +169,7 @@ export default function RoomPage() {
         socket.emit("room:unsubscribe", { roomId });
       }
     };
-  }, [roomId, roomCode, navigate]);
+  }, [roomId, roomCode, navigate, isHost]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -207,13 +197,12 @@ export default function RoomPage() {
   }, []);
 
   if (!settings) return <Navigate to="/dashboard" replace />;
-
-  const isHost = Boolean(
-    settings.creatorId && settings.creatorId === session?.user.id,
-  );
+  if (settings.status === "in_progress" && roomId != null) {
+    return <Navigate to={`/room/${roomId}/match`} replace />;
+  }
 
   async function handleExitRoom() {
-    if (settings?.id == null || isExiting) return;
+    if (settings?.id == null || isExiting || isStarting) return;
 
     const roomUrl = `/api/room/${settings.id}`;
     setExitError("");
@@ -247,17 +236,21 @@ export default function RoomPage() {
       !isHost ||
       members.length < 2 ||
       isExiting ||
-      startStatus !== "idle"
+      startRequest.current
     )
       return;
 
+    const controller = new AbortController();
+    startRequest.current = controller;
+    const { signal } = controller;
     setStartError("");
-    setStartStatus("starting");
+    setIsStarting(true);
 
     try {
       const response = await fetch(`/api/room/${roomId}/start`, {
         method: "POST",
         credentials: "include",
+        signal,
       });
 
       if (!response.ok) {
@@ -266,12 +259,17 @@ export default function RoomPage() {
         );
       }
 
-      setStartStatus("started");
+      if (!signal.aborted) {
+        navigate(`/room/${roomId}/match`, { replace: true });
+      }
     } catch (error) {
+      if (signal.aborted) return;
       setStartError(
         error instanceof Error ? error.message : "Could not start the room.",
       );
-      setStartStatus("idle");
+    } finally {
+      startRequest.current = null;
+      if (!signal.aborted) setIsStarting(false);
     }
   }
 
@@ -490,34 +488,25 @@ export default function RoomPage() {
             {isHost && (
               <Button
                 className="w-full sm:w-auto"
-                loading={startStatus === "starting"}
-                disabled={
-                  playerCount < 2 || isExiting || startStatus === "started"
-                }
+                loading={isStarting}
+                disabled={playerCount < 2 || isExiting}
                 onClick={handleStartRoom}
               >
                 <Code aria-hidden="true" className="size-4" />
-                {startStatus === "started" ? "Room started" : "Start Coding"}
+                Start Coding
               </Button>
             )}
             {settings.id != null && settings.creatorId && session?.user.id && (
               <Button
                 variant="outline"
                 loading={isExiting}
+                disabled={isStarting}
                 onClick={handleExitRoom}
               >
                 {isHost ? "Close Room" : "Leave Room"}
               </Button>
             )}
           </footer>
-          {roomTiming && (
-            <p
-              role="status"
-              className="px-gutter pb-3 text-center text-sm text-accent"
-            >
-              The room has started.
-            </p>
-          )}
           {exitError && (
             <p
               role="alert"
