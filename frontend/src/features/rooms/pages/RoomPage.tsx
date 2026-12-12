@@ -22,7 +22,6 @@ import type { RoomPreviewSettings } from "./RoomSettings";
 import { useEffect, useState } from "react";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 import { getSocket } from "@/lib/socket";
-import { forgetActiveRoom } from "@/features/rooms/lib/activeRoom";
 
 type LobbyFriend = {
   user: {
@@ -41,6 +40,18 @@ type RoomMember = {
 };
 
 export default function RoomPage() {
+  const { state } = useLocation();
+  const settings = state as
+    | (RoomPreviewSettings & {
+        code?: string;
+        id?: number;
+        creatorId?: string;
+        members?: RoomMember[];
+        status?: "waiting" | "in_progress";
+        startedAt?: string | null;
+        endsAt?: string | null;
+      })
+    | null;
   const [friends, setFriends] = useState<LobbyFriend[]>([]);
   const [friendsStatus, setFriendsStatus] = useState<
     "loading" | "ready" | "error"
@@ -49,22 +60,17 @@ export default function RoomPage() {
   const [isExiting, setIsExiting] = useState(false);
   const [startStatus, setStartStatus] = useState<
     "idle" | "starting" | "started"
-  >("idle");
+  >(() => (settings?.status === "in_progress" ? "started" : "idle"));
   const [roomTiming, setRoomTiming] = useState<{
     startedAt: string;
     endsAt: string;
-  } | null>(null);
+  } | null>(() =>
+    settings?.startedAt && settings.endsAt
+      ? { startedAt: settings.startedAt, endsAt: settings.endsAt }
+      : null,
+  );
   const [startError, setStartError] = useState("");
-  const { state } = useLocation();
   const { data: session } = authClient.useSession();
-  const settings = state as
-    | (RoomPreviewSettings & {
-        code?: string;
-        id?: number;
-        creatorId?: string;
-        members?: RoomMember[];
-      })
-    | null;
   const navigate = useNavigate();
   const roomId = settings?.id;
   const roomCode = settings?.code;
@@ -114,7 +120,6 @@ export default function RoomPage() {
 
     function handleRoomClosed(event: { roomId: number }) {
       if (event.roomId !== roomId) return;
-      if (roomCode) forgetActiveRoom(roomCode);
       navigate("/dashboard", { replace: true });
     }
 
@@ -226,7 +231,6 @@ export default function RoomPage() {
         return;
       }
 
-      if (settings.code) forgetActiveRoom(settings.code);
       navigate("/dashboard", { replace: true });
     } catch {
       setExitError(

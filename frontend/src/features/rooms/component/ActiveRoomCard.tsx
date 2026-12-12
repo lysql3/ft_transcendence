@@ -3,10 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import {
-  forgetActiveRoom,
-  getRememberedRoomCode,
-} from "../lib/activeRoom";
 
 type ActiveRoom = {
   id: number;
@@ -15,71 +11,58 @@ type ActiveRoom = {
   visibility: "public" | "private";
   maxPlayers: number;
   durationSeconds: number;
-  status: string;
+  status: "waiting" | "in_progress";
+  startedAt: string | null;
+  endsAt: string | null;
   members: { userId: string }[];
 };
 
-export function ActiveRoomCard({ userId }: { userId: string }) {
+export function ActiveRoomCard() {
   const navigate = useNavigate();
   const [room, setRoom] = useState<ActiveRoom | null>(null);
 
   useEffect(() => {
-    const code = getRememberedRoomCode();
-    if (!code) return;
-
     const controller = new AbortController();
     const { signal } = controller;
     let timer: number | undefined;
 
-    async function checkRoom(roomCode: string) {
+    async function checkRoom() {
       try {
-        const response = await fetch(
-          `/api/room/${encodeURIComponent(roomCode)}`,
-          { credentials: "include", cache: "no-store", signal },
-        );
+        const response = await fetch("/api/room/active", {
+          credentials: "include",
+          cache: "no-store",
+          signal,
+        });
 
         if (signal.aborted) return;
-
-        if (response.status === 404) {
-          forgetActiveRoom(roomCode);
+        if (response.status === 401 || response.status === 404) {
           setRoom(null);
           return;
         }
+        if (!response.ok) return;
 
-        if (response.ok) {
-          const current: ActiveRoom = await response.json();
-          if (signal.aborted) return;
+        const body = await response.text();
+        const activeRoom: ActiveRoom | null = body.trim()
+          ? JSON.parse(body)
+          : null;
 
-          const isActive =
-            current.status === "waiting" || current.status === "in_progress";
-          const belongsToUser =
-            current.creatorId === userId ||
-            current.members.some((member) => member.userId === userId);
-
-          if (!isActive || !belongsToUser) {
-            forgetActiveRoom(roomCode);
-            setRoom(null);
-            return;
-          }
-
-          setRoom(current);
-        }
+        if (!signal.aborted) setRoom(activeRoom);
       } catch {
-        // A network error leaves the saved code available for the next check.
-      }
-
-      if (!signal.aborted) {
-        timer = window.setTimeout(() => void checkRoom(roomCode), 5_000);
+        // Keep the last result and retry after a temporary failure.
+      } finally {
+        if (!signal.aborted) {
+          timer = window.setTimeout(() => void checkRoom(), 5_000);
+        }
       }
     }
 
-    void checkRoom(code);
+    void checkRoom();
 
     return () => {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [userId]);
+  }, []);
 
   if (!room) return null;
 
@@ -93,6 +76,9 @@ export function ActiveRoomCard({ userId }: { userId: string }) {
         maxPlayers: activeRoom.maxPlayers,
         timeLimit: activeRoom.durationSeconds / 60,
         members: activeRoom.members,
+        status: activeRoom.status,
+        startedAt: activeRoom.startedAt,
+        endsAt: activeRoom.endsAt,
       },
     });
   }

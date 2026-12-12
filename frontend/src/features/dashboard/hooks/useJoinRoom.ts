@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
-import { rememberActiveRoom } from "@/features/rooms/lib/activeRoom";
 
 type JoinSource = "form" | "table";
 
@@ -35,7 +34,6 @@ export function useJoinRoom() {
       }
 
       const room = await response.json();
-      rememberActiveRoom(room.code);
       navigate("/room", {
         state: {
           id: room.id,
