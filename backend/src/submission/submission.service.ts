@@ -1,8 +1,16 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+	BadRequestException,
+	ConflictException,
+	ForbiddenException,
+	Injectable,
+	Logger,
+	NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ProblemService } from '../problem/problem.service.js';
 import { JudgeService, JudgeStatus } from '../judge/judge.service.js';
-import { EventsGateway } from '../events/events.gateway.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
+import { RoomService } from '../room/room.service.js';
 import { CreateSubmissionDto } from './dto/create-submission.dto.js';
 import { JUDGE_LANGUAGE_IDS } from '../judge/judge-languages.js';
 
@@ -14,12 +22,17 @@ export class SubmissionService {
 		private readonly prisma: PrismaService,
 		private readonly problems: ProblemService,
 		private readonly judge: JudgeService,
-		private readonly events: EventsGateway,
+		private readonly realtime: RealtimeService,
+		private readonly rooms: RoomService,
 	) {}
 
 	async create(userId: string, dto: CreateSubmissionDto) {
 		const judgeLanguageId = await this.resolveJudgeLanguage(dto.languageId);
 		await this.ensureProblemExists(dto.problemId);
+
+		if (dto.roomId !== undefined) {
+			await this.assertCanSubmitToRoom(userId, dto.roomId, dto.problemId);
+		}
 
 		const submission = await this.prisma.submission.create({
 			data: {
@@ -28,10 +41,18 @@ export class SubmissionService {
 				languageId: dto.languageId,
 				codeContent: dto.code,
 				status: 'pending',
+				roomId: dto.roomId ?? null,
 			},
 		});
 
-		void this.judgeInBackground(submission.id, userId, dto.code, judgeLanguageId, dto.problemId);
+		void this.judgeInBackground(
+			submission.id,
+			userId,
+			dto.code,
+			judgeLanguageId,
+			dto.problemId,
+			dto.roomId ?? null,
+		);
 
 		return submission;
 	}
@@ -49,12 +70,29 @@ export class SubmissionService {
 		});
 	}
 
+	// Vérifie tout côté serveur : appartenance, statut et temps réel de la room
+	private async assertCanSubmitToRoom(userId: string, roomId: number, problemId: number) {
+		const room = await this.prisma.room.findUnique({ where: { id: roomId } });
+		if (!room) throw new NotFoundException('Room not found');
+		if (room.status !== 'in_progress') throw new ConflictException('Room is not in progress');
+		if (room.endsAt && room.endsAt.getTime() <= Date.now()) {
+			throw new ConflictException('The timer has expired');
+		}
+		if (room.problemId !== problemId) {
+			throw new BadRequestException('This submission does not match the room problem');
+		}
+		if (!(await this.rooms.isMember(userId, roomId))) {
+			throw new ForbiddenException('Not a member of this room');
+		}
+	}
+
 	private async judgeInBackground(
 		submissionId: number,
 		userId: string,
 		code: string,
 		judgeLanguageId: number,
 		problemId: number,
+		roomId: number | null,
 	) {
 		let final: JudgeStatus = 'accepted';
 		let verdictDetail: string | null = null;
@@ -84,15 +122,13 @@ export class SubmissionService {
 
 				if (!this.judge.matches(r.stdout, tc.expectedOutput)) {
 					final = 'wrong_answer';
-					verdictDetail = tc.isHidden
-						? 'Wrong answer'
-						: `Wrong answer on test ${index + 1}`;
-						this.logger.warn(
-							`Submission ${submissionId} test ${testNumber} -> wrong answer\n` +
-								`expected: ${this.trunc(tc.expectedOutput)}\n` +
-								`actual:   ${this.trunc(r.stdout)}`,
-						);
-						break;
+					verdictDetail = tc.isHidden ? 'Wrong answer' : `Wrong answer on test ${index + 1}`;
+					this.logger.warn(
+						`Submission ${submissionId} test ${testNumber} -> wrong answer\n` +
+							`expected: ${this.trunc(tc.expectedOutput)}\n` +
+							`actual:   ${this.trunc(r.stdout)}`,
+					);
+					break;
 				}
 			}
 
@@ -100,14 +136,31 @@ export class SubmissionService {
 		} catch (e) {
 			this.logger.error(`Judging submission ${submissionId} failed`, (e as Error).stack);
 			final = 'internal_error';
-			verdictDetail = (e as Error).message;
+			verdictDetail = 'Internal error, please try again';
 		}
+
 		await this.prisma.submission.update({
 			where: { id: submissionId },
 			data: { status: final, verdictDetail },
 		});
 
 		this.notify(userId, { id: submissionId, status: final, verdictDetail });
+
+		if (final === 'accepted' && roomId !== null) {
+			await this.finishRoomWithWinner(roomId, userId);
+		}
+	}
+
+	private async finishRoomWithWinner(roomId: number, userId: string) {
+		const won = await this.prisma.room.updateMany({
+			where: { id: roomId, status: 'in_progress', winnerId: null },
+			data: { status: 'finished', winnerId: userId },
+		});
+		if (won.count === 1) {
+			this.realtime.server
+				?.to(`room:${roomId}`)
+				.emit('room:finished', { roomId, winnerId: userId });
+		}
 	}
 
 	private buildRuntimeDetail(
@@ -126,12 +179,14 @@ export class SubmissionService {
 		if (!value) return '-';
 		return value.length > max ? `${value.slice(0, max)}…` : value;
 	}
+
 	private notify(
 		userId: string,
 		payload: { id: number; status: string; verdictDetail: string | null },
 	) {
-		this.events.server.to(`user:${userId}`).emit('submission:updated', payload);
+		this.realtime.emitToUser(userId, 'submission:updated', payload);
 	}
+
 	private async resolveJudgeLanguage(languageId: number): Promise<number> {
 		const language = await this.prisma.language.findUnique({ where: { id: languageId } });
 		if (!language) throw new BadRequestException(`Language ${languageId} not found`);

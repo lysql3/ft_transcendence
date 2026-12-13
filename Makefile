@@ -1,6 +1,7 @@
 COMPOSE			= docker compose
-LOAD_ENV 		= set -a && . ./$(ENV_FILE) && set +a
 ENV_FILE		= .env
+LOAD_HOST_ENV	= set -a && . "$(abspath $(ENV_FILE))" && set +a && \
+	export DATABASE_URL="postgresql://$${POSTGRES_USER:-transcendence}:$${POSTGRES_PASSWORD:-devpassword}@localhost:$${POSTGRES_PORT:-5432}/$${POSTGRES_DB:-transcendence}"
 JUDGE0_LOCAL	?= 1
 JUDGE0_MOCK		?= 0
 
@@ -38,7 +39,7 @@ MAGENTA	= \033[35m
         prod prod-d prod-ready build-prod down-prod restart-prod logs-prod \
 	judge-up judge-down judge-net cgroup-check \
 	down clean fclean docker-clean init-env test test-e2e lint build-local \
-	db-up migrate-dev migrate-deploy migrate-reset host-backend psql
+	db-up check-prisma migrate-dev migrate-deploy migrate-status migrate-reset generate host-backend psql
 
 init-env:
 	@if [ ! -f .env ]; then \
@@ -69,26 +70,35 @@ init-env:
 db-up: init-env
 	$(CMD_DEV) up -d --wait postgres
 
-migrate-dev: db-up
-	$(LOAD_ENV) && cd backend && npx prisma migrate dev
+check-prisma:
+	@test -x backend/node_modules/.bin/prisma || { \
+		echo 'Install the backend dependencies with npm --prefix backend ci --include=dev.' >&2; \
+		exit 1; \
+	}
 
-migrate-deploy: db-up
-	$(LOAD_ENV) && cd backend && npm run prisma:migrate:deploy
+migrate-dev migrate-deploy migrate-status: check-prisma db-up
 
-migrate-status: db-up
-	$(LOAD_ENV) && cd backend && npx prisma migrate status
+migrate-dev:
+	$(LOAD_HOST_ENV) && cd backend && npm run prisma:migrate
+
+migrate-deploy:
+	$(LOAD_HOST_ENV) && cd backend && npm run prisma:migrate:deploy
+
+migrate-status:
+	$(LOAD_HOST_ENV) && cd backend && npm run prisma:migrate:status
 
 migrate-reset: db-up
 	$(CMD_DEV) run --rm --no-deps --build backend-migrate ./node_modules/.bin/prisma migrate reset
 
-generate:
-	$(LOAD_ENV) && cd backend && npm run prisma:generate
+# Prisma loads its config during generation and expects DATABASE_URL to be set.
+generate: check-prisma
+	cd backend && DATABASE_URL=postgresql://unused:unused@localhost:5432/unused npm run prisma:generate
 
 restart-backend:
 	$(CMD_DEV) up -d --no-deps --force-recreate backend
 
 host-backend: migrate-deploy
-	$(LOAD_ENV) && cd backend && npm run prisma:generate && npm run seed && npm run start:dev
+	$(LOAD_HOST_ENV) && cd backend && npm run prisma:generate && npm run seed && npm run start:dev
 
 psql:
 	$(CMD_DEV) exec postgres sh -c 'psql -U "$$POSTGRES_USER" "$$POSTGRES_DB"'
@@ -259,8 +269,7 @@ test: init-env
 
 test-e2e: init-env db-up
 	@echo "$(CYAN)Running backend e2e tests…$(RESET)"
-	set -a && . ./$(ENV_FILE) && set +a && \
-	cd backend && DATABASE_URL="postgresql://$$POSTGRES_USER:$$POSTGRES_PASSWORD@localhost:$${POSTGRES_PORT:-5432}/$$POSTGRES_DB" npm run test:e2e
+	$(LOAD_HOST_ENV) && cd backend && npm run test:e2e
 
 lint:
 	@echo "$(CYAN)Linting backend…$(RESET)"
