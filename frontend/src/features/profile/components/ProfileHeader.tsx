@@ -1,4 +1,5 @@
 import { Award, Shield } from "lucide-react";
+import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
@@ -49,9 +50,10 @@ type PlayerIdentityCardProps = {
   email?: string;
   bio: string;
   online?: boolean;
+  friendAction?: ReactNode;
 };
 
-function PlayerIdentityCard({ name, email, bio, online }: PlayerIdentityCardProps) {
+function PlayerIdentityCard({ name, email, bio, online, friendAction }: PlayerIdentityCardProps) {
   return (
     <Card
       variant="flat"
@@ -70,6 +72,7 @@ function PlayerIdentityCard({ name, email, bio, online }: PlayerIdentityCardProp
       <h1 className="break-words text-3xl font-extrabold uppercase leading-none tracking-ui text-foreground sm:text-5xl xl:text-6xl">
         {name}
       </h1>
+      {friendAction}
       {email && (
         <p className="break-all text-sm text-muted-foreground lg:text-base">
           {email}
@@ -126,6 +129,7 @@ export function ProfileHeader({
   email,
   bio,
   online,
+  friendAction,
   elo,
   rank,
 }: ProfileHeaderProps) {
@@ -142,7 +146,7 @@ export function ProfileHeader({
           fallbackAvatarUrl={fallbackAvatarUrl}
           level={level}
         />
-        <PlayerIdentityCard name={name} email={email} bio={bio} online={online} />
+        <PlayerIdentityCard name={name} email={email} bio={bio} online={online} friendAction={friendAction} />
         <RankCard elo={elo} rank={rank} />
       </div>
     </Card>

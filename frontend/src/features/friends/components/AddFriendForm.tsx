@@ -2,7 +2,7 @@ import { useState, type SubmitEvent } from "react";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
+import { sendFriendRequest } from "../lib/sendFriendRequest";
 
 export function AddFriendForm({ visible }: { visible: boolean }) {
   const [username, setUsername] = useState("");
@@ -10,7 +10,7 @@ export function AddFriendForm({ visible }: { visible: boolean }) {
   const [sendError, setSendError] = useState("");
   const [sendSuccess, setSendSuccess] = useState("");
 
-  async function sendFriendRequest(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSending) return;
 
@@ -26,22 +26,7 @@ export function AddFriendForm({ visible }: { visible: boolean }) {
     setIsSending(true);
 
     try {
-      const response = await fetch("/api/friends/requests", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: targetUsername }),
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          await readApiErrorMessage(
-            response,
-            `Could not send the request (${response.status}).`,
-          ),
-        );
-      }
-
+      await sendFriendRequest(targetUsername);
       setUsername("");
       setSendSuccess(`Friend request sent to ${targetUsername}.`);
     } catch (error) {
@@ -57,7 +42,7 @@ export function AddFriendForm({ visible }: { visible: boolean }) {
 
   return (
     <form
-      onSubmit={sendFriendRequest}
+      onSubmit={handleSubmit}
       className="flex flex-col items-start gap-inline"
     >
       <Input

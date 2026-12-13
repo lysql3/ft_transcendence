@@ -1,5 +1,7 @@
 import { getIdenticonUrl } from "@/lib/identicon";
+import { Check } from "lucide-react";
 import { useParams } from "react-router-dom";
+import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { authClient } from "@/features/auth/lib/authClient";
 import { LevelProgressCard } from "../components/LevelProgressCard";
@@ -7,7 +9,7 @@ import { MatchHistoryCard } from "../components/MatchHistoryCard";
 import { ProfileHeader } from "../components/ProfileHeader";
 import { ProfileStatsGrid } from "../components/ProfileStatsGrid";
 import { useProfileData, useProfileRequest } from "../hooks/useProfileData";
-import { useProfilePresence } from "../hooks/useProfilePresence";
+import { useProfileFriendship } from "../hooks/useProfileFriendship";
 import { sampleMatchHistory } from "../lib/sampleMatchHistory";
 import type { ProfileStats } from "../types/profile";
 import { ThemedBackground } from "@/components/ui/ThemedBackground";
@@ -38,7 +40,8 @@ export default function ProfilePage() {
   const publicProfile = useProfileRequest<PublicProfile>(publicUrl, username);
   const publicUser = publicProfile?.data;
   const user = username ? publicUser : session?.user;
-  const online = useProfilePresence(user?.id, session?.user.id);
+  const { relationship, isSending, sendError, requestFriend, refresh } =
+    useProfileFriendship(publicUser?.id, session?.user.id);
   const { details, stats = emptyStats } = useProfileData(username ? undefined : user?.id);
   const bio = username ? publicUser?.profile?.bio : details?.bio;
   const showBio = Boolean(publicUser || details);
@@ -51,7 +54,37 @@ export default function ProfilePage() {
         {(!username || publicUser) && (
           <ProfileHeader
             name={user?.username || "Player"}
-            online={online}
+            online={relationship?.status === "friend" ? relationship.online : undefined}
+            friendAction={publicUser && (
+              <div className="flex flex-col items-start gap-2 empty:hidden">
+                {relationship?.status === "friend" && (
+                  <p className="inline-flex items-center gap-1.5 rounded-ui border border-success/30 bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
+                    <Check aria-hidden="true" className="size-3.5" />
+                    Friends
+                  </p>
+                )}
+                {relationship?.status === "available" && (
+                  <>
+                    <Button size="sm" variant="outline" loading={isSending} onClick={() => void requestFriend(publicUser.username)}>
+                      Add Friend
+                    </Button>
+                    {sendError && <p role="alert" className="text-sm text-destructive">{sendError}</p>}
+                  </>
+                )}
+                {relationship?.status === "outgoing" && (
+                  <p role="status" className="text-sm text-muted-foreground">Request sent</p>
+                )}
+                {relationship?.status === "incoming" && (
+                  <p className="text-sm text-muted-foreground">Friend request received</p>
+                )}
+                {relationship?.status === "error" && (
+                  <>
+                    <p role="alert" className="text-sm text-destructive">{relationship.message}</p>
+                    <Button size="sm" variant="ghost" onClick={refresh}>Retry</Button>
+                  </>
+                )}
+              </div>
+            )}
             email={username ? undefined : session?.user.email || "example@example.com"}
             avatarUrl={user?.image}
             fallbackAvatarUrl={getIdenticonUrl(user?.username, user?.id)}
