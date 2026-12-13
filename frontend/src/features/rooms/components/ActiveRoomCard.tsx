@@ -3,19 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRight, Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-
-type ActiveRoom = {
-  id: number;
-  code: string;
-  creatorId: string;
-  visibility: "public" | "private";
-  maxPlayers: number;
-  durationSeconds: number;
-  status: "waiting" | "in_progress";
-  startedAt: string | null;
-  endsAt: string | null;
-  members: { userId: string }[];
-};
+import { roomLobbyState } from "../lib/roomLobbyState";
+import type { ActiveRoom } from "../types/room";
 
 export function ActiveRoomCard() {
   const navigate = useNavigate();
@@ -69,13 +58,7 @@ export function ActiveRoomCard() {
   function returnToRoom(activeRoom: ActiveRoom) {
     navigate("/room", {
       state: {
-        id: activeRoom.id,
-        code: activeRoom.code,
-        creatorId: activeRoom.creatorId,
-        visibility: activeRoom.visibility,
-        maxPlayers: activeRoom.maxPlayers,
-        timeLimit: activeRoom.durationSeconds / 60,
-        members: activeRoom.members,
+        ...roomLobbyState(activeRoom),
         status: activeRoom.status,
         startedAt: activeRoom.startedAt,
         endsAt: activeRoom.endsAt,

@@ -3,7 +3,7 @@ import { LogIn, Plus, Swords } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
-import { RoomSettings } from "@/features/rooms/pages/RoomSettings";
+import { RoomSettings } from "@/features/rooms/components/RoomSettings";
 import { PublicRoomsTable } from "./PublicRoomsTable";
 import { useJoinRoom } from "../hooks/useJoinRoom";
 

@@ -1,289 +1,37 @@
-import {
-  ArrowLeft,
-  Clock3,
-  Code,
-  Copy,
-  Globe,
-  Lock,
-  Plus,
-  Swords,
-  UserPlus,
-  Users,
-} from "lucide-react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Avatar } from "@/components/ui/Avatar";
+import { ArrowLeft, Clock3, Code, Copy, Globe, Lock, Swords } from "lucide-react";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ThemedBackground } from "@/components/ui/ThemedBackground";
 import { authClient } from "@/features/auth/lib/authClient";
-import { cn } from "@/lib/cn";
-import { getIdenticonUrl } from "@/lib/identicon";
-import type { RoomPreviewSettings } from "./RoomSettings";
-import { useEffect, useRef, useState } from "react";
-import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
-import { getSocket } from "@/lib/socket";
-import { RoomInviteFriend, type RoomInviteFriendUser } from "../component/RoomInviteFriend";
-
-type LobbyFriend = {
-  user: RoomInviteFriendUser;
-};
-
-type RoomMember = {
-  userId: string;
-  user?: {
-    username: string | null;
-    image: string | null;
-  };
-};
+import { RoomInvitePanel } from "../components/RoomInvitePanel";
+import { RoomPlayers } from "../components/RoomPlayers";
+import { useRoomLobby } from "../hooks/useRoomLobby";
+import type { RoomLobbyState } from "../types/room";
 
 export default function RoomPage() {
   const { state } = useLocation();
-  const settings = state as
-    | (RoomPreviewSettings & {
-        code?: string;
-        id?: number;
-        creatorId?: string;
-        members?: RoomMember[];
-        status?: "waiting" | "in_progress";
-      })
-    | null;
-  const [friends, setFriends] = useState<LobbyFriend[]>([]);
-  const [friendsStatus, setFriendsStatus] = useState<
-    "loading" | "ready" | "error"
-  >("loading");
-  const [exitError, setExitError] = useState("");
-  const [isExiting, setIsExiting] = useState(false);
-  const [isStarting, setIsStarting] = useState(false);
-  const startRequest = useRef<AbortController | null>(null);
-  const [startError, setStartError] = useState("");
+  const settings = state as RoomLobbyState | null;
   const { data: session } = authClient.useSession();
-  const navigate = useNavigate();
   const roomId = settings?.id;
-  const roomCode = settings?.code;
-  const [members, setMembers] = useState(() => settings?.members ?? []);
-
-  const isHost = Boolean(
-    settings?.creatorId && settings.creatorId === session?.user.id,
-  );
-
-  useEffect(() => {
-    if (roomId == null) return;
-
-    const socket = getSocket();
-    let roomRequest: AbortController | undefined;
-    let statusTimer: number | undefined;
-    let disposed = false;
-
-    async function refreshRoom() {
-      if (!roomCode) return;
-
-      window.clearTimeout(statusTimer);
-      roomRequest?.abort();
-      const controller = new AbortController();
-      roomRequest = controller;
-      const { signal } = controller;
-
-      try {
-        const response = await fetch(
-          `/api/room/${encodeURIComponent(roomCode)}`,
-          {
-            credentials: "include",
-            cache: "no-store",
-            signal,
-          },
-        );
-
-        if (!response.ok) return;
-
-        const room: { members: RoomMember[]; status: string } =
-          await response.json();
-
-        if (signal.aborted) return;
-        if (room.status === "in_progress") {
-          navigate(`/room/${roomId}/match`, { replace: true });
-          return;
-        }
-        setMembers(room.members);
-      } catch {
-        // Keep the current list if the request is cancelled or the network is down.
-      } finally {
-        if (!isHost && !signal.aborted) {
-          statusTimer = window.setTimeout(() => void refreshRoom(), 5_000);
-        }
-      }
-    }
-
-    function subscribe() {
-      socket.timeout(5_000).emit("room:subscribe", { roomId }, () => {
-        if (!disposed) void refreshRoom();
-      });
-    }
-
-    function handleRoomClosed(event: { roomId: number }) {
-      if (event.roomId !== roomId) return;
-      navigate("/dashboard", { replace: true });
-    }
-
-    function handleRoomStarted(event: { roomId: number }) {
-      if (event.roomId !== roomId || isHost) return;
-      navigate(`/room/${event.roomId}/match`, { replace: true });
-    }
-
-    function handleMemberJoined(event: { roomId: number; userId: string }) {
-      if (event.roomId !== roomId) return;
-
-      setMembers((current) => {
-        if (current.some(({ userId }) => userId === event.userId))
-          return current;
-        return [...current, { userId: event.userId }];
-      });
-      void refreshRoom();
-    }
-
-    function handleMemberLeft(event: { roomId: number; userId: string }) {
-      if (event.roomId !== roomId) return;
-
-      setMembers((current) =>
-        current.filter(({ userId }) => userId !== event.userId),
-      );
-      void refreshRoom();
-    }
-
-    socket.on("connect", subscribe);
-    socket.on("room:closed", handleRoomClosed);
-    socket.on("room:started", handleRoomStarted);
-    socket.on("room:member_joined", handleMemberJoined);
-    socket.on("room:member_left", handleMemberLeft);
-    if (socket.connected) {
-      subscribe();
-    } else {
-      void refreshRoom();
-    }
-
-    return () => {
-      disposed = true;
-      window.clearTimeout(statusTimer);
-      roomRequest?.abort();
-      startRequest.current?.abort();
-      socket.off("connect", subscribe);
-      socket.off("room:closed", handleRoomClosed);
-      socket.off("room:member_joined", handleMemberJoined);
-      socket.off("room:member_left", handleMemberLeft);
-      socket.off("room:started", handleRoomStarted);
-      if (socket.connected) {
-        socket.emit("room:unsubscribe", { roomId });
-      }
-    };
-  }, [roomId, roomCode, navigate, isHost]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadFriends() {
-      try {
-        const response = await fetch("/api/friends", {
-          credentials: "include",
-          signal: controller.signal,
-        });
-
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const data: LobbyFriend[] = await response.json();
-        if (controller.signal.aborted) return;
-        setFriends(data);
-        setFriendsStatus("ready");
-      } catch {
-        if (!controller.signal.aborted) setFriendsStatus("error");
-      }
-    }
-
-    void loadFriends();
-    return () => controller.abort();
-  }, []);
+  const {
+    members,
+    isHost,
+    isExiting,
+    isStarting,
+    exitError,
+    startError,
+    handleExitRoom,
+    handleStartRoom,
+  } = useRoomLobby(settings, session?.user.id);
 
   if (!settings) return <Navigate to="/dashboard" replace />;
   if (settings.status === "in_progress" && roomId != null) {
     return <Navigate to={`/room/${roomId}/match`} replace />;
   }
 
-  async function handleExitRoom() {
-    if (settings?.id == null || isExiting || isStarting) return;
-
-    const roomUrl = `/api/room/${settings.id}`;
-    setExitError("");
-    setIsExiting(true);
-    try {
-      const response = await fetch(isHost ? roomUrl : `${roomUrl}/leave`, {
-        method: isHost ? "DELETE" : "POST",
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        setExitError(
-          await readApiErrorMessage(response, "Could not exit room."),
-        );
-        return;
-      }
-
-      navigate("/dashboard", { replace: true });
-    } catch {
-      setExitError(
-        "Could not confirm that you exited the room. Please try again.",
-      );
-    } finally {
-      setIsExiting(false);
-    }
-  }
-
-  async function handleStartRoom() {
-    if (
-      roomId == null ||
-      !isHost ||
-      members.length < 2 ||
-      isExiting ||
-      startRequest.current
-    )
-      return;
-
-    const controller = new AbortController();
-    startRequest.current = controller;
-    const { signal } = controller;
-    setStartError("");
-    setIsStarting(true);
-
-    try {
-      const response = await fetch(`/api/room/${roomId}/start`, {
-        method: "POST",
-        credentials: "include",
-        signal,
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          await readApiErrorMessage(response, "Could not start the room."),
-        );
-      }
-
-      if (!signal.aborted) {
-        navigate(`/room/${roomId}/match`, { replace: true });
-      }
-    } catch (error) {
-      if (signal.aborted) return;
-      setStartError(
-        error instanceof Error ? error.message : "Could not start the room.",
-      );
-    } finally {
-      startRequest.current = null;
-      if (!signal.aborted) setIsStarting(false);
-    }
-  }
-
   const VisibilityIcon = settings.visibility === "public" ? Globe : Lock;
   const playerCount = members.length;
-  const availableFriends = friends.filter(
-    ({ user }) => !members.some(({ userId }) => userId === user.id),
-  );
-  const openSlots = Math.max(0, settings.maxPlayers - playerCount);
 
   return (
     <ThemedBackground pattern="dashboard">
@@ -331,121 +79,17 @@ export default function RoomPage() {
           </header>
 
           <div className="grid gap-gutter p-gutter md:grid-cols-[minmax(0,1fr)_minmax(0,16rem)]">
-            <section aria-labelledby="room-players" className="min-w-0">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h2
-                  id="room-players"
-                  className="flex items-center gap-2 text-sm font-bold uppercase tracking-ui"
-                >
-                  <Users aria-hidden="true" className="size-4 text-accent" />
-                  Players
-                </h2>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {playerCount} / {settings.maxPlayers}
-                </span>
-              </div>
-              <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-                {members.map(({ userId, user }, index) => {
-                  const memberIsHost = userId === settings.creatorId;
-                  const ownProfile =
-                    session?.user.id === userId ? session.user : undefined;
-                  const profile = user ?? ownProfile;
-                  const name =
-                    profile?.username ??
-                    (memberIsHost ? "Host" : `Player ${index + 1}`);
-
-                  return (
-                    <li
-                      key={userId}
-                      className={cn(
-                        "grid min-w-0 justify-items-center gap-2 rounded-ui border p-2",
-                        memberIsHost
-                          ? "border-accent/30 bg-accent/5"
-                          : "border-border bg-background/50",
-                      )}
-                    >
-                      <Avatar
-                        name={name}
-                        src={profile?.image}
-                        fallbackSrc={getIdenticonUrl(profile?.username, userId)}
-                        className="size-11"
-                      />
-                      <p className="max-w-full truncate text-xs" title={name}>
-                        {name}
-                        {memberIsHost && profile?.username && (
-                          <span className="sr-only"> (host)</span>
-                        )}
-                      </p>
-                    </li>
-                  );
-                })}
-                {Array.from({ length: openSlots }, (_, index) => (
-                  <li
-                    key={index}
-                    className="grid min-w-0 justify-items-center gap-2 rounded-ui border border-dashed border-border p-2 text-muted-foreground"
-                  >
-                    <span className="grid size-11 place-items-center">
-                      <Plus aria-hidden="true" className="size-4" />
-                    </span>
-                    <span className="text-center text-xs">Open slot</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <Card
-              as="section"
-              aria-labelledby="room-invites"
-              variant="outline"
-              padding="none"
-              className="w-full max-w-64 min-w-0 self-start bg-background/50 p-3"
-            >
-              <h2
-                id="room-invites"
-                className="flex items-center gap-2 text-sm font-bold uppercase tracking-ui"
-              >
-                <UserPlus aria-hidden="true" className="size-4 text-accent" />
-                Invite Friends
-              </h2>
-              {(friendsStatus !== "ready" || friends.length === 0) && (
-                <p
-                  role={friendsStatus === "error" ? "alert" : "status"}
-                  className={cn(
-                    "mt-3 rounded-ui border border-dashed border-border px-3 py-4 text-center text-xs",
-                    friendsStatus === "error"
-                      ? "text-destructive"
-                      : "text-muted-foreground",
-                  )}
-                >
-                  {friendsStatus === "loading" && "Loading friends…"}
-                  {friendsStatus === "error" && "Could not load friends."}
-                  {friendsStatus === "ready" && "No accepted friends yet."}
-                </p>
-              )}
-              <ul className="mt-3 grid grid-cols-2 gap-2 empty:hidden">
-                {availableFriends.map(({ user }) => (
-                  <RoomInviteFriend
-                    key={`${roomId}:${user.id}`}
-                    roomId={roomId}
-                    friend={user}
-                    disabled={isStarting || isExiting}
-                  />
-                ))}
-              </ul>
-              {friends.length > 0 && availableFriends.length === 0 && (
-                <div
-                  role="status"
-                  className="mt-3 grid justify-items-center gap-2 rounded-ui border border-dashed border-border bg-background/50 px-3 py-4 text-center"
-                >
-                  <span className="grid size-8 place-items-center rounded-ui bg-accent/10 text-accent">
-                    <Users aria-hidden="true" className="size-4" />
-                  </span>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    All your friends are already in the room.
-                  </p>
-                </div>
-              )}
-            </Card>
+            <RoomPlayers
+              members={members}
+              creatorId={settings.creatorId}
+              maxPlayers={settings.maxPlayers}
+              viewer={session?.user}
+            />
+            <RoomInvitePanel
+              roomId={roomId}
+              members={members}
+              disabled={isStarting || isExiting}
+            />
           </div>
           <footer className="flex flex-wrap items-center justify-center gap-3 border-t border-border bg-background/50 p-gutter">
             {settings.code && (
