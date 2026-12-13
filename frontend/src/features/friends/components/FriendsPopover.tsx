@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { ChatIcon } from "@/features/chat/components/ChatIcon";
 import { FriendChatPopover } from "@/features/chat/components/FriendChatPopover";
 import { useUnreadChats } from "@/features/chat/hooks/useUnreadChats";
+import { cn } from "@/lib/cn";
 import { getIdenticonUrl } from "@/lib/identicon";
 import { useFriends } from "../hooks/useFriends";
 import { AddFriendForm } from "./AddFriendForm";
@@ -139,7 +140,8 @@ function FriendsPanel({ unreadSenders, setOpenFriend }: ReturnType<typeof useUnr
                 <p className="text-sm text-muted-foreground">No friends yet.</p>
               )}
               <ul className="divide-y divide-border">
-                {friends.map(({ id, user }) => {
+                {friends.map((friend) => {
+                  const { id, user, online } = friend;
                   const name = user.username || "Player";
                   const unread = unreadSenders.has(user.id);
 
@@ -150,9 +152,16 @@ function FriendsPanel({ unreadSenders, setOpenFriend }: ReturnType<typeof useUnr
                         fallbackSrc={getIdenticonUrl(user.username, user.id)}
                         name={name}
                       />
-                      <span className="min-w-0 flex-1 break-words text-sm font-semibold">
-                        {name}
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-semibold">{name}</p>
+                        <p className={cn(
+                          "flex items-center gap-1.5 text-xs",
+                          online ? "text-success" : "text-muted-foreground",
+                        )}>
+                          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
+                          {online ? "Online" : "Offline"}
+                        </p>
+                      </div>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -189,7 +198,7 @@ function FriendsPanel({ unreadSenders, setOpenFriend }: ReturnType<typeof useUnr
                             label: "Remove friend",
                             icon: <UserRoundMinus className="size-4" />,
                             destructive: true,
-                            onClick: () => promptRemoval({ id, user }),
+                            onClick: () => promptRemoval(friend),
                           },
                         ]}
                       />

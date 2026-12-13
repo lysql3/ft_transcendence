@@ -1,6 +1,7 @@
 import { Award, Shield } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Card, CardHeader } from "@/components/ui/Card";
+import { cn } from "@/lib/cn";
 import { numberFormat } from "../lib/format";
 
 const cornerBase = "pointer-events-none absolute size-5 border-accent";
@@ -47,15 +48,25 @@ type PlayerIdentityCardProps = {
   name: string;
   email?: string;
   bio: string;
+  online?: boolean;
 };
 
-function PlayerIdentityCard({ name, email, bio }: PlayerIdentityCardProps) {
+function PlayerIdentityCard({ name, email, bio, online }: PlayerIdentityCardProps) {
   return (
     <Card
       variant="flat"
       padding="none"
       className="flex min-w-0 flex-col justify-center gap-2"
     >
+      {online !== undefined && (
+        <p className={cn(
+          "flex items-center gap-1.5 text-xs",
+          online ? "text-success" : "text-muted-foreground",
+        )}>
+          <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
+          {online ? "Online" : "Offline"}
+        </p>
+      )}
       <h1 className="break-words text-3xl font-extrabold uppercase leading-none tracking-ui text-foreground sm:text-5xl xl:text-6xl">
         {name}
       </h1>
@@ -114,6 +125,7 @@ export function ProfileHeader({
   level,
   email,
   bio,
+  online,
   elo,
   rank,
 }: ProfileHeaderProps) {
@@ -130,7 +142,7 @@ export function ProfileHeader({
           fallbackAvatarUrl={fallbackAvatarUrl}
           level={level}
         />
-        <PlayerIdentityCard name={name} email={email} bio={bio} />
+        <PlayerIdentityCard name={name} email={email} bio={bio} online={online} />
         <RankCard elo={elo} rank={rank} />
       </div>
     </Card>

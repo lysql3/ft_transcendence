@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 import { getSocket } from "@/lib/socket";
 
-type Friend = {
+type Friendship = {
   id: number;
   user: {
     id: string;
@@ -11,12 +11,14 @@ type Friend = {
   };
 };
 
+type Friend = Friendship & { online: boolean };
+
 export function useFriends() {
   const [isOpen, setIsOpen] = useState(false);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
-  const [requests, setRequests] = useState<Friend[]>([]);
+  const [requests, setRequests] = useState<Friendship[]>([]);
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestsError, setRequestsError] = useState("");
   const [busyRequestId, setBusyRequestId] = useState<number | null>(null);
@@ -26,6 +28,7 @@ export function useFriends() {
   const [friendToRemove, setFriendToRemove] = useState<Friend | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
   const [removeError, setRemoveError] = useState("");
+  const presenceUpdates = useRef(new Map<string, boolean>());
 
   async function removeFriend() {
     if (!friendToRemove || isRemoving) return;
@@ -111,14 +114,27 @@ export function useFriends() {
       }
     }
 
+    function onPresence({ userId, online }: { userId: string; online: boolean }) {
+      presenceUpdates.current.set(userId, online);
+      setFriends((current) =>
+        current.map((friend) =>
+          friend.user.id === userId && friend.online !== online
+            ? { ...friend, online }
+            : friend,
+        ),
+      );
+    }
+
     socket.on("notification:new", onNotification);
     socket.on("connect", refreshLists);
+    socket.on("friend:presence", onPresence);
     const refreshTimer = window.setInterval(refreshLists, 5_000);
 
     return () => {
       window.clearInterval(refreshTimer);
       socket.off("connect", refreshLists);
       socket.off("notification:new", onNotification);
+      socket.off("friend:presence", onPresence);
     };
   }, [isOpen]);
 
@@ -142,7 +158,7 @@ export function useFriends() {
           throw new Error(`Could not load requests (${response.status}).`);
         }
 
-        const data: Friend[] = await response.json();
+        const data: Friendship[] = await response.json();
         if (!controller.signal.aborted) {
           setRequests(data);
           setRequestsError("");
@@ -165,6 +181,8 @@ export function useFriends() {
     if (!isOpen) return;
 
     const controller = new AbortController();
+    const updatesWhileLoading = new Map<string, boolean>();
+    presenceUpdates.current = updatesWhileLoading;
 
     async function loadFriends() {
       try {
@@ -180,7 +198,12 @@ export function useFriends() {
 
         const data: Friend[] = await response.json();
         if (!controller.signal.aborted) {
-          setFriends(data);
+          setFriends(
+            data.map((friend) => ({
+              ...friend,
+              online: updatesWhileLoading.get(friend.user.id) ?? friend.online,
+            })),
+          );
           setError("");
         }
       } catch (error) {

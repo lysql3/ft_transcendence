@@ -7,6 +7,7 @@ import { MatchHistoryCard } from "../components/MatchHistoryCard";
 import { ProfileHeader } from "../components/ProfileHeader";
 import { ProfileStatsGrid } from "../components/ProfileStatsGrid";
 import { useProfileData, useProfileRequest } from "../hooks/useProfileData";
+import { useProfilePresence } from "../hooks/useProfilePresence";
 import { sampleMatchHistory } from "../lib/sampleMatchHistory";
 import type { ProfileStats } from "../types/profile";
 import { ThemedBackground } from "@/components/ui/ThemedBackground";
@@ -37,6 +38,7 @@ export default function ProfilePage() {
   const publicProfile = useProfileRequest<PublicProfile>(publicUrl, username);
   const publicUser = publicProfile?.data;
   const user = username ? publicUser : session?.user;
+  const online = useProfilePresence(user?.id, session?.user.id);
   const { details, stats = emptyStats } = useProfileData(username ? undefined : user?.id);
   const bio = username ? publicUser?.profile?.bio : details?.bio;
   const showBio = Boolean(publicUser || details);
@@ -49,6 +51,7 @@ export default function ProfilePage() {
         {(!username || publicUser) && (
           <ProfileHeader
             name={user?.username || "Player"}
+            online={online}
             email={username ? undefined : session?.user.email || "example@example.com"}
             avatarUrl={user?.image}
             fallbackAvatarUrl={getIdenticonUrl(user?.username, user?.id)}
