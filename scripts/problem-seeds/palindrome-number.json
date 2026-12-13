@@ -1,0 +1,22 @@
+{
+  "title": "Palindrome Number",
+  "slug": "palindrome-number",
+  "difficulty": "easy",
+  "tags": ["math"],
+  "description": "## Input\n\nA single integer `x` between -2147483648 and 2147483647.\n\n## Output\n\nPrint `true` if `x` is a palindrome, and `false` otherwise.\n\nAn integer is a palindrome when it reads the same from left to right and from right to left. Negative numbers are never palindromes, because of the leading minus sign.\n\n## Examples\n\n**Example 1**\n\nInput: `121`\n\nOutput: `true`\n\n121 reads as 121 from left to right and from right to left.\n\n**Example 2**\n\nInput: `-121`\n\nOutput: `false`\n\nFrom left to right it reads -121. From right to left it becomes 121-, so it is not a palindrome.\n\n**Example 3**\n\nInput: `10`\n\nOutput: `false`\n\nReads 01 from right to left, so it is not a palindrome.",
+  "testCases": [
+    { "input": "121\n", "expectedOutput": "true\n", "isHidden": false },
+    { "input": "-121\n", "expectedOutput": "false\n", "isHidden": false },
+    { "input": "10\n", "expectedOutput": "false\n", "isHidden": false },
+    { "input": "0\n", "expectedOutput": "true\n", "isHidden": true },
+    { "input": "7\n", "expectedOutput": "true\n", "isHidden": true },
+    { "input": "1221\n", "expectedOutput": "true\n", "isHidden": true },
+    { "input": "12321\n", "expectedOutput": "true\n", "isHidden": true },
+    { "input": "123\n", "expectedOutput": "false\n", "isHidden": true },
+    { "input": "1000021\n", "expectedOutput": "false\n", "isHidden": true },
+    { "input": "-1\n", "expectedOutput": "false\n", "isHidden": true },
+    { "input": "2147447412\n", "expectedOutput": "true\n", "isHidden": true },
+    { "input": "2147483647\n", "expectedOutput": "false\n", "isHidden": true },
+    { "input": "-2147483648\n", "expectedOutput": "false\n", "isHidden": true }
+  ]
+}

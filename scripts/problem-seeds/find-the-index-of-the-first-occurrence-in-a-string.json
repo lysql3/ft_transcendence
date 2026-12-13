@@ -1,0 +1,21 @@
+{
+  "title": "Find the Index of the First Occurrence in a String",
+  "slug": "find-the-index-of-the-first-occurrence-in-a-string",
+  "difficulty": "easy",
+  "tags": ["two-pointers", "string", "string-matching"],
+  "description": "## Input\n\nLine 1: the string `haystack`.\n\nLine 2: the string `needle`.\n\nBoth have between 1 and 10000 lowercase English letters.\n\n## Output\n\nPrint the index (0-based) of the first occurrence of `needle` in `haystack`, or `-1` if `needle` is not part of `haystack`.\n\n## Examples\n\n**Example 1**\n\nInput:\n```\nsadbutsad\nsad\n```\n\nOutput: `0`\n\n`sad` occurs at index 0 and 6. The first occurrence is at index 0.\n\n**Example 2**\n\nInput:\n```\nleetcode\nleeto\n```\n\nOutput: `-1`\n\n`leeto` does not occur in `leetcode`.",
+  "testCases": [
+    { "input": "sadbutsad\nsad\n", "expectedOutput": "0\n", "isHidden": false },
+    { "input": "leetcode\nleeto\n", "expectedOutput": "-1\n", "isHidden": false },
+    { "input": "a\na\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "a\nb\n", "expectedOutput": "-1\n", "isHidden": true },
+    { "input": "abc\nabcd\n", "expectedOutput": "-1\n", "isHidden": true },
+    { "input": "aaa\naaaa\n", "expectedOutput": "-1\n", "isHidden": true },
+    { "input": "abc\nabc\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "abc\nc\n", "expectedOutput": "2\n", "isHidden": true },
+    { "input": "hello\nll\n", "expectedOutput": "2\n", "isHidden": true },
+    { "input": "mississippi\nissip\n", "expectedOutput": "4\n", "isHidden": true },
+    { "input": "aaaaab\naaab\n", "expectedOutput": "2\n", "isHidden": true },
+    { "input": "abababc\nababc\n", "expectedOutput": "2\n", "isHidden": true }
+  ]
+}

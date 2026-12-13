@@ -1,0 +1,20 @@
+{
+  "title": "Length of Last Word",
+  "slug": "length-of-last-word",
+  "difficulty": "easy",
+  "tags": ["string"],
+  "description": "## Input\n\nA single line containing a string `s` of 1 to 10000 characters, made only of English letters and spaces. It contains at least one word. The line may start or end with spaces, so read the whole line.\n\n## Output\n\nPrint the length of the last word in `s`.\n\nA word is a maximal substring of non-space characters.\n\n## Examples\n\n**Example 1**\n\nInput: `Hello World`\n\nOutput: `5`\n\n**Example 2**\n\nInput: `   fly me   to   the moon  `\n\nOutput: `4`\n\nThe last word is `moon`.\n\n**Example 3**\n\nInput: `luffy is still joyboy`\n\nOutput: `6`",
+  "testCases": [
+    { "input": "Hello World\n", "expectedOutput": "5\n", "isHidden": false },
+    { "input": "   fly me   to   the moon  \n", "expectedOutput": "4\n", "isHidden": false },
+    { "input": "luffy is still joyboy\n", "expectedOutput": "6\n", "isHidden": false },
+    { "input": "a\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "day\n", "expectedOutput": "3\n", "isHidden": true },
+    { "input": "a \n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": " a\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "     Zz\n", "expectedOutput": "2\n", "isHidden": true },
+    { "input": "   x   y\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "a b c d efg   \n", "expectedOutput": "3\n", "isHidden": true },
+    { "input": "The quick brown fox jumps over the lazy dog\n", "expectedOutput": "3\n", "isHidden": true }
+  ]
+}

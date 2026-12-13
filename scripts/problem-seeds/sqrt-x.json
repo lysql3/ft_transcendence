@@ -1,0 +1,24 @@
+{
+  "title": "Sqrt(x)",
+  "slug": "sqrt-x",
+  "difficulty": "easy",
+  "tags": ["math", "binary-search"],
+  "description": "## Input\n\nA single non-negative integer `x` between 0 and 2147483647.\n\n## Output\n\nPrint the square root of `x` rounded down to the nearest integer.\n\nDo not use any built-in exponent or square root function or operator (for example `pow`, `sqrt`, or `**`).\n\n## Examples\n\n**Example 1**\n\nInput: `4`\n\nOutput: `2`\n\n**Example 2**\n\nInput: `8`\n\nOutput: `2`\n\nThe square root of 8 is 2.82842..., rounded down to 2.",
+  "testCases": [
+    { "input": "4\n", "expectedOutput": "2\n", "isHidden": false },
+    { "input": "8\n", "expectedOutput": "2\n", "isHidden": false },
+    { "input": "0\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "1\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "2\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "3\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "15\n", "expectedOutput": "3\n", "isHidden": true },
+    { "input": "16\n", "expectedOutput": "4\n", "isHidden": true },
+    { "input": "24\n", "expectedOutput": "4\n", "isHidden": true },
+    { "input": "25\n", "expectedOutput": "5\n", "isHidden": true },
+    { "input": "1000000\n", "expectedOutput": "1000\n", "isHidden": true },
+    { "input": "99999999\n", "expectedOutput": "9999\n", "isHidden": true },
+    { "input": "2147395599\n", "expectedOutput": "46339\n", "isHidden": true },
+    { "input": "2147395600\n", "expectedOutput": "46340\n", "isHidden": true },
+    { "input": "2147483647\n", "expectedOutput": "46340\n", "isHidden": true }
+  ]
+}
