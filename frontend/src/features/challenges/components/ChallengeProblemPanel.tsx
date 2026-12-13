@@ -12,7 +12,7 @@ export default function ChallengeProblemPanel({ challenge }: ChallengeProblemPan
   return (
     <Card
       variant="solid"
-      className="flex min-h-0 min-w-0 flex-col lg:max-h-[85dvh]"
+      className="flex min-h-0 min-w-0 flex-col lg:max-h-[75dvh]"
     >
       <header className="mb-6 shrink-0 space-y-3 border-b border-border pb-5">
         <div className="flex flex-wrap items-center gap-inline text-xs tracking-ui">

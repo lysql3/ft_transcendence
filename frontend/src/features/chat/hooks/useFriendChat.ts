@@ -1,8 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getSocket } from "@/lib/socket";
 import { loadConversationMessages, openConversation, type ChatMessage } from "../lib/chatApi";
 
 type SendAck = { ok: true; message: ChatMessage };
+
+function subscribeToConnection(onChange: () => void) {
+  const socket = getSocket();
+  socket.on("connect", onChange);
+  socket.on("disconnect", onChange);
+
+  return () => {
+    socket.off("connect", onChange);
+    socket.off("disconnect", onChange);
+  };
+}
+
+function getConnectionSnapshot() {
+  return getSocket().connected;
+}
 
 function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
   const byId = new Map(current.map((message) => [message.id, message]));
@@ -20,7 +35,7 @@ export function useFriendChat(friendId: string, open: boolean) {
   const [isLoading, setIsLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
 
-  const [isConnected, setIsConnected] = useState(() => getSocket().connected);
+  const isConnected = useSyncExternalStore(subscribeToConnection, getConnectionSnapshot);
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState("");
 
@@ -73,25 +88,17 @@ export function useFriendChat(friendId: string, open: boolean) {
     }
 
     function onConnect() {
-      setIsConnected(true);
       void loadHistory();
-    }
-
-    function onDisconnect() {
-      setIsConnected(false);
     }
 
     socket.on("chat:message", onMessage);
     socket.on("connect", onConnect);
-    socket.on("disconnect", onDisconnect);
-    setIsConnected(socket.connected);
     void loadHistory();
 
     return () => {
       historyRequest?.abort();
       socket.off("chat:message", onMessage);
       socket.off("connect", onConnect);
-      socket.off("disconnect", onDisconnect);
     };
   }, [friendId, open]);
 

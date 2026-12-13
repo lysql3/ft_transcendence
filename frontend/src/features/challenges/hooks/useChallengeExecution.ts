@@ -70,6 +70,7 @@ async function pollVerdict(id: number, signal: AbortSignal): Promise<string> {
 
 type ChallengeExecutionOptions = {
   problemId: number;
+  roomId?: number;
   visibleTestCases: Challenge["visibleTestCases"];
   languageId: number | undefined;
   code: string;
@@ -86,6 +87,7 @@ function normalizeOutput(output: string) {
 
 export function useChallengeExecution({
   problemId,
+  roomId,
   visibleTestCases,
   languageId,
   code,
@@ -230,6 +232,7 @@ export function useChallengeExecution({
           problemId,
           languageId,
           code,
+          roomId,
         }),
       });
       if (!response.ok) {

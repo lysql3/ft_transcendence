@@ -3,6 +3,8 @@ import {
 	Controller,
 	Delete,
 	Get,
+	HttpCode,
+	HttpStatus,
 	Param,
 	ParseIntPipe,
 	Post,
@@ -23,6 +25,7 @@ import { Session } from '@thallesp/nestjs-better-auth';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import { RoomService } from './room.service.js';
 import { CreateRoomDto } from './dto/create-room.dto.js';
+import { InviteToRoomDto } from './dto/invite-to-room.dto.js';
 import { JoinRoomDto } from './dto/join-room.dto.js';
 
 @ApiTags('Rooms')
@@ -48,6 +51,33 @@ export class RoomController {
 	@Post('join')
 	join(@Session() session: UserSession, @Body() dto: JoinRoomDto) {
 		return this.rooms.join(session.user.id, dto.code);
+	}
+
+	@ApiOperation({ summary: 'Invite a friend to a waiting room you have joined' })
+	@ApiParam({ name: 'id', type: Number })
+	@ApiBody({ type: InviteToRoomDto })
+	@ApiCreatedResponse({ description: 'The invitation sent to the friend' })
+	@ApiForbiddenResponse({ description: 'You are not a room member or the recipient is not your friend' })
+	@ApiNotFoundResponse({ description: 'Room not found' })
+	@ApiConflictResponse({ description: 'Room is not waiting' })
+	@Post(':id/invite')
+	invite(
+		@Session() session: UserSession,
+		@Param('id', ParseIntPipe) id: number,
+		@Body() dto: InviteToRoomDto,
+	) {
+		return this.rooms.invite(session.user.id, id, dto.friendId);
+	}
+
+	@ApiOperation({ summary: 'Accept a room invitation you received and join the room' })
+	@ApiParam({ name: 'inviteId', type: Number })
+	@ApiOkResponse({ description: 'The joined room, with its members' })
+	@ApiNotFoundResponse({ description: 'Invitation or room not found' })
+	@ApiConflictResponse({ description: 'Invitation already handled, room unavailable, or you already have an active room' })
+	@Post('invites/:inviteId/accept')
+	@HttpCode(HttpStatus.OK)
+	acceptInvite(@Session() session: UserSession, @Param('inviteId', ParseIntPipe) inviteId: number) {
+		return this.rooms.acceptInvite(session.user.id, inviteId);
 	}
 
 	@ApiOperation({ summary: 'List public rooms waiting for players' })
