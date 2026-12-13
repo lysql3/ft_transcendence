@@ -13,9 +13,12 @@ import type { Challenge } from "../types/challenge";
 
 type AvailableLanguage = { id: number; name: string };
 
-type ChallengeEditorProps = { challenge: Challenge };
+type ChallengeEditorProps = {
+  challenge: Challenge;
+  roomId?: number;
+};
 
-export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
+export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorProps) {
   const [languages, setLanguages] = useState<AvailableLanguage[]>([]);
   const [language, setLanguage] = useState<string>();
   const [languageError, setLanguageError] = useState("");
@@ -39,6 +42,7 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
     handleSubmit,
   } = useChallengeExecution({
     problemId: challenge.id,
+    roomId,
     visibleTestCases: challenge.visibleTestCases,
     languageId: selectedLanguage?.id,
     code,
@@ -51,7 +55,8 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
   }
 
   async function submitSolution() {
-    if (await handleSubmit()) {
+    const accepted = await handleSubmit();
+    if (accepted && roomId === undefined) {
       setShowSolved(true);
     }
   }

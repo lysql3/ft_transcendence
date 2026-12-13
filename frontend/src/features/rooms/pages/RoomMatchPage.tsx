@@ -63,7 +63,7 @@ export default function RoomMatchPage() {
           onContinue={() => navigate("/dashboard", { replace: true })}
         />
       ) : (
-        <ChallengeWorkspace challenge={match.challenge} />
+        <ChallengeWorkspace challenge={match.challenge} roomId={match.id} />
       )}
     </main>
   );
