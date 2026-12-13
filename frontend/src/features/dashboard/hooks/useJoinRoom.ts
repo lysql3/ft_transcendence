@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { roomLobbyState } from "@/features/rooms/lib/roomLobbyState";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 
 type JoinSource = "form" | "table";
@@ -34,17 +35,7 @@ export function useJoinRoom() {
       }
 
       const room = await response.json();
-      navigate("/room", {
-        state: {
-          id: room.id,
-          code: room.code,
-          visibility: room.visibility,
-          maxPlayers: room.maxPlayers,
-          timeLimit: room.durationSeconds / 60,
-          creatorId: room.creatorId,
-          members: room.members,
-        },
-      });
+      navigate("/room", { state: roomLobbyState(room) });
     } catch {
       setJoinError({
         source,

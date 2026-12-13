@@ -1,8 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Bell, BellOff, Check, CheckCheck, MessageSquare, Swords, Trophy, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
+import { roomLobbyState } from "@/features/rooms/lib/roomLobbyState";
 import { cn } from "@/lib/cn";
+import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 import { useNotifications } from "../hooks/useNotifications";
 
 const notificationLabels = new Map([
@@ -19,14 +23,31 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
   timeStyle: "short",
 });
 
+function getInviteId(payload: unknown) {
+  if (!payload || typeof payload !== "object" || !("inviteId" in payload)) {
+    return null;
+  }
+  const { inviteId } = payload;
+  return typeof inviteId === "number" && Number.isSafeInteger(inviteId) && inviteId > 0
+    ? inviteId
+    : null;
+}
+
 export function NotificationPopover() {
   const [open, setOpen] = useState(false);
+  const [acceptingId, setAcceptingId] = useState<number | null>(null);
+  const [acceptedIds, setAcceptedIds] = useState(() => new Set<number>());
+  const [inviteError, setInviteError] = useState<{ id: number; message: string } | null>(null);
+  const acceptRequest = useRef<AbortController | null>(null);
+  const navigate = useNavigate();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const { notifications, isLoading, loadError, isMarkingRead, markReadError, refresh, markAllRead } =
+  const { notifications, isLoading, loadError, isMarkingRead, markReadError, refresh, markAllRead, markRead } =
     useNotifications();
   const unreadCount = notifications.filter(({ readAt }) => readAt === null).length;
+
+  useEffect(() => () => acceptRequest.current?.abort(), []);
 
   useEffect(() => {
     if (!open) return;
@@ -52,6 +73,45 @@ export function NotificationPopover() {
       document.removeEventListener("keydown", dismissOnEscape);
     };
   }, [open]);
+
+  async function acceptInvite(notificationId: number, inviteId: number, isUnread: boolean) {
+    if (acceptRequest.current) return;
+    const controller = new AbortController();
+    acceptRequest.current = controller;
+    const { signal } = controller;
+    setAcceptingId(notificationId);
+    setInviteError(null);
+
+    try {
+      const response = await fetch(`/api/room/invites/${inviteId}/accept`, {
+        method: "POST",
+        credentials: "include",
+        signal,
+      });
+
+      if (!response.ok) {
+        const message = await readApiErrorMessage(response, "Could not accept the invitation.");
+        if (!signal.aborted) setInviteError({ id: notificationId, message });
+        return;
+      }
+
+      const state = roomLobbyState(await response.json());
+      if (signal.aborted) return;
+      setAcceptedIds((current) => new Set(current).add(notificationId));
+      if (isUnread) void markRead(notificationId);
+      setOpen(false);
+      navigate("/room", { state });
+    } catch {
+      if (signal.aborted) return;
+      setInviteError({
+        id: notificationId,
+        message: "Could not confirm that you joined the room.",
+      });
+    } finally {
+      acceptRequest.current = null;
+      if (!signal.aborted) setAcceptingId(null);
+    }
+  }
 
   return (
     <div ref={rootRef} className="md:relative">
@@ -136,12 +196,14 @@ export function NotificationPopover() {
           )}
 
           <ul className="max-h-[min(24rem,50dvh)] space-y-1.5 overflow-y-auto p-2 empty:hidden">
-            {notifications.map(({ id, type, createdAt, readAt }) => {
+            {notifications.map(({ id, type, createdAt, readAt, payload }) => {
               const { title, icon: Icon } = notificationLabels.get(type) ?? {
                 title: "New activity",
                 icon: Bell,
               };
               const isUnread = readAt === null;
+              const inviteId = type === "room_invite" ? getInviteId(payload) : null;
+              const isAccepted = acceptedIds.has(id);
 
               return (
                 <li
@@ -164,6 +226,24 @@ export function NotificationPopover() {
                     <time dateTime={createdAt} className="mt-1 block text-xs text-muted-foreground">
                       {dateFormatter.format(new Date(createdAt))}
                     </time>
+                    {isAccepted && (
+                      <p className="mt-2 text-xs text-success">Accepted</p>
+                    )}
+                    {inviteId !== null && !isAccepted && (
+                      <Button
+                        className="mt-2"
+                        variant="outline"
+                        size="sm"
+                        loading={acceptingId === id}
+                        disabled={acceptingId !== null}
+                        onClick={() => void acceptInvite(id, inviteId, isUnread)}
+                      >
+                        Accept
+                      </Button>
+                    )}
+                    {inviteError?.id === id && (
+                      <p role="alert" className="mt-2 text-xs text-destructive">{inviteError.message}</p>
+                    )}
                   </div>
                   {isUnread && (
                     <span className="size-1.5 shrink-0 rounded-full bg-accent shadow-glow">

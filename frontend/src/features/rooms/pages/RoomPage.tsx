@@ -22,13 +22,10 @@ import type { RoomPreviewSettings } from "./RoomSettings";
 import { useEffect, useRef, useState } from "react";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 import { getSocket } from "@/lib/socket";
+import { RoomInviteFriend, type RoomInviteFriendUser } from "../component/RoomInviteFriend";
 
 type LobbyFriend = {
-  user: {
-    id: string;
-    username: string | null;
-    image: string | null;
-  };
+  user: RoomInviteFriendUser;
 };
 
 type RoomMember = {
@@ -410,9 +407,6 @@ export default function RoomPage() {
                 <UserPlus aria-hidden="true" className="size-4 text-accent" />
                 Invite Friends
               </h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Invites unavailable for now.
-              </p>
               {(friendsStatus !== "ready" || friends.length === 0) && (
                 <p
                   role={friendsStatus === "error" ? "alert" : "status"}
@@ -429,36 +423,14 @@ export default function RoomPage() {
                 </p>
               )}
               <ul className="mt-3 grid grid-cols-2 gap-2 empty:hidden">
-                {availableFriends.map(({ user }) => {
-                  const friend = user.username ?? "Player";
-
-                  return (
-                    <li
-                      key={user.id}
-                      className="grid min-w-0 justify-items-center gap-1.5 rounded-ui border border-border bg-background/50 p-2"
-                    >
-                      <div className="relative">
-                        <Avatar
-                          name={friend}
-                          src={user.image}
-                          fallbackSrc={getIdenticonUrl(user.username, user.id)}
-                          className="size-10"
-                        />
-                        <button
-                          type="button"
-                          disabled
-                          aria-label={`Invite ${friend}`}
-                          className="absolute -right-1 -bottom-1 grid size-5 cursor-not-allowed place-items-center rounded-ui border border-border bg-popover text-muted-foreground"
-                        >
-                          <Plus aria-hidden="true" className="size-3.5" />
-                        </button>
-                      </div>
-                      <p className="max-w-full truncate text-xs" title={friend}>
-                        {friend}
-                      </p>
-                    </li>
-                  );
-                })}
+                {availableFriends.map(({ user }) => (
+                  <RoomInviteFriend
+                    key={`${roomId}:${user.id}`}
+                    roomId={roomId}
+                    friend={user}
+                    disabled={isStarting || isExiting}
+                  />
+                ))}
               </ul>
               {friends.length > 0 && availableFriends.length === 0 && (
                 <div

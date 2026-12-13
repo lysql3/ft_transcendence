@@ -7,6 +7,7 @@ type Notification = {
   type: string;
   createdAt: string;
   readAt: string | null;
+  payload?: unknown;
 };
 
 const endpoint = "/api/notifications";
@@ -93,5 +94,17 @@ export function useNotifications() {
     }
   }
 
-  return { notifications, isLoading, loadError, isMarkingRead, markReadError, refresh, markAllRead };
+  async function markRead(id: number) {
+    try {
+      const response = await fetch(`${endpoint}/${id}/read`, {
+        method: "PATCH",
+        credentials: "include",
+      });
+      if (response.ok) refresh();
+    } catch {
+      // The next notification refresh can reconcile the read status.
+    }
+  }
+
+  return { notifications, isLoading, loadError, isMarkingRead, markReadError, refresh, markAllRead, markRead };
 }
