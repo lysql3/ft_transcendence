@@ -134,6 +134,7 @@ export function useChallengeExecution({
             languageId,
             code,
             stdin: testCase.input,
+					expectedOutput: testCase.expectedOutput,
           }),
         });
 

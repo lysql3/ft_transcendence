@@ -106,6 +106,7 @@ export class SubmissionService {
 					sourceCode: code,
 					languageId: judgeLanguageId,
 					stdin: tc.input,
+					expectedOutput: tc.expectedOutput,
 				});
 
 				if (r.status !== 'accepted') {
