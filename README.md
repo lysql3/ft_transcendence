@@ -199,7 +199,7 @@ make down-prod
 
 - **Application (Nginx):** Visit `https://localhost:443` (or configured `FRONTEND_PROD_PORT`); accept the self-signed certificate warning
 - **API Endpoint:** Visit `https://localhost:443/api/health`
-- **Proxy check:** Visit `https://localhost:443/api/whoami` to inspect the trusted client IP, protocol, and secure flag
+- **Proxy check:** Sign in, then visit `https://localhost:443/api/whoami` to inspect the trusted client IP, protocol, and secure flag
 
 Set `PROD_PUBLIC_URL` in `.env` to the browser-facing HTTPS origin if you use a custom hostname or HTTPS port. For GitHub sign-in, open the OAuth app whose Client ID matches `GITHUB_CLIENT_ID` and add `https://localhost/api/auth/callback/github` under **Authorization callback URL**. For a custom origin, use that origin followed by `/api/auth/callback/github`. [GitHub OAuth app settings](https://github.com/settings/developers)
 
@@ -252,10 +252,7 @@ Once `make dev-d` is running:
 #### Backend Health & API:
 
 ```bash
-# Direct backend check
-curl -i http://localhost:3000/api
-# Output: HTTP/1.1 200 OK -> Hello World!
-
+# Direct backend health check
 curl -i http://localhost:3000/api/health
 # Output: HTTP/1.1 200 OK -> {"db":"ok"}
 ```
@@ -330,27 +327,7 @@ The Python mock lets you develop the Run and Submit flows using simulated Judge0
 make dev-mock
 ```
 
-Open `http://localhost:5173` to use the dev app. To verify mock mode through the API, send a JavaScript submission to the dev gateway. If you changed `FRONTEND_DEV_PORT` in `.env`, use that port in the URL.
-
-```bash
-curl --fail-with-body --silent --show-error http://localhost:5173/api/judge/test \
-  -H 'Content-Type: application/json' \
-  --data '{"sourceCode":"console.log(42);","languageId":63,"stdin":""}'
-```
-
-With the default settings, the backend returns this fixture.
-
-```json
-{
-  "status": "accepted",
-  "judgeStatusId": 3,
-  "stdout": "Mock output",
-  "stderr": null,
-  "compileOutput": null,
-  "time": "0.001",
-  "memory": 1024
-}
-```
+Open `http://localhost:5173` and sign in. If you changed `FRONTEND_DEV_PORT` in `.env`, use that port in the URL. Open **Even or Odd** in **Challenges** and paste the Python solution from the [browser testing checklist](BROWSER_TESTING.md#practice-challenges). With the default mock verdict, **Run code** passes the visible test when **Custom input** is blank, and **Submit** returns an accepted verdict.
 
 ### Simulate verdicts and output
 
@@ -365,7 +342,7 @@ make judge-mock-status JUDGE0_MOCK_STATUS=runtime_error
 make judge-mock-status JUDGE0_MOCK_STATUS=internal_error
 ```
 
-The new verdict applies to subsequent requests immediately. Repeat the Run or Submit action in the app or rerun the API command above. The mock keeps the live setting in memory and returns to its startup verdict after a restart.
+The new verdict applies to subsequent requests immediately. Repeat **Run code** or **Submit** in the app. The mock keeps the live setting in memory and returns to its startup verdict after a restart.
 
 Set the initial verdict and fallback stdout when starting the mock.
 

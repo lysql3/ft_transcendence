@@ -94,13 +94,13 @@ export class RoomController {
 		return this.rooms.findActiveForUser(session.user.id);
 	}
 
-	@ApiOperation({ summary: 'Get a room by its code (members, problem, status, timer)' })
+	@ApiOperation({ summary: 'Get a public room or a private room you joined by its code' })
 	@ApiParam({ name: 'code', example: 'aZ3kP9xQ2mLr7sTb' })
 	@ApiOkResponse({ description: 'The room' })
 	@ApiNotFoundResponse({ description: 'Room not found' })
 	@Get(':code')
-	findOne(@Param('code') code: string) {
-		return this.rooms.findOneByCode(code);
+	findOne(@Session() session: UserSession, @Param('code') code: string) {
+		return this.rooms.findOneByCode(session.user.id, code);
 	}
 
 

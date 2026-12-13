@@ -19,6 +19,7 @@ import { RunModule } from './run/run.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { UserThrottlerGuard } from './common/user-throttler.guard.js';
+import { BrowserOriginGuard } from './common/browser-origin.guard.js';
 import { FriendsModule } from './friends/friends.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
@@ -55,6 +56,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 	controllers: [AppController],
 	providers: [
 		AppService,
+		{ provide: APP_GUARD, useClass: BrowserOriginGuard },
 		{ provide: APP_GUARD, useClass: UserThrottlerGuard },
 	],
 })

@@ -1,5 +1,5 @@
 {
-  "title": "String to Integer (atoi)",
+  "title": "String to Integer atoi",
   "slug": "string-to-integer-atoi",
   "difficulty": "medium",
   "tags": ["string"],
@@ -22,13 +22,45 @@
     { "input": "3.14159\n", "expectedOutput": "3\n", "isHidden": true },
     { "input": "   +0 123\n", "expectedOutput": "0\n", "isHidden": true },
     { "input": "  -0012a42\n", "expectedOutput": "-12\n", "isHidden": true },
-    { "input": "4193 with words\n", "expectedOutput": "4193\n", "isHidden": true },
-    { "input": "00000000000000000000042\n", "expectedOutput": "42\n", "isHidden": true },
-    { "input": "2147483647\n", "expectedOutput": "2147483647\n", "isHidden": true },
-    { "input": "2147483648\n", "expectedOutput": "2147483647\n", "isHidden": true },
-    { "input": "91283472332\n", "expectedOutput": "2147483647\n", "isHidden": true },
-    { "input": "-2147483648\n", "expectedOutput": "-2147483648\n", "isHidden": true },
-    { "input": "-2147483649\n", "expectedOutput": "-2147483648\n", "isHidden": true },
-    { "input": "-91283472332\n", "expectedOutput": "-2147483648\n", "isHidden": true }
+    {
+      "input": "4193 with words\n",
+      "expectedOutput": "4193\n",
+      "isHidden": true
+    },
+    {
+      "input": "00000000000000000000042\n",
+      "expectedOutput": "42\n",
+      "isHidden": true
+    },
+    {
+      "input": "2147483647\n",
+      "expectedOutput": "2147483647\n",
+      "isHidden": true
+    },
+    {
+      "input": "2147483648\n",
+      "expectedOutput": "2147483647\n",
+      "isHidden": true
+    },
+    {
+      "input": "91283472332\n",
+      "expectedOutput": "2147483647\n",
+      "isHidden": true
+    },
+    {
+      "input": "-2147483648\n",
+      "expectedOutput": "-2147483648\n",
+      "isHidden": true
+    },
+    {
+      "input": "-2147483649\n",
+      "expectedOutput": "-2147483648\n",
+      "isHidden": true
+    },
+    {
+      "input": "-91283472332\n",
+      "expectedOutput": "-2147483648\n",
+      "isHidden": true
+    }
   ]
 }

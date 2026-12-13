@@ -6,8 +6,6 @@ type ReqLike = {
   method?: string;
   url?: string;
   ip?: string;
-  query?: unknown;
-  params?: unknown;
   headers?: Record<string, string | string[] | undefined>;
 };
 
@@ -34,9 +32,7 @@ export const loggerConfig = {
       req: (req: ReqLike) => ({
         id: req.id,
         method: req.method,
-        url: req.url,
-        query: req.query, // drop this when OAuth (5.1) lands: callbacks carry `code`/`state`
-        params: req.params,
+        url: req.url?.split('?', 1)[0],
         ip: req.ip,
         userAgent: req.headers?.['user-agent'],
         origin: req.headers?.origin,

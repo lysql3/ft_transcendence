@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client.js';
+import { Prisma, type RoomVisibility } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PaginationQueryDto } from './dto/pagination-query.dto.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
@@ -75,10 +75,11 @@ export class UsersService {
   }
 
   // rooms terminées auxquelles le joueur a participé
-  async getMatchesOf(userId: string) {
+  async getMatchesOf(userId: string, visibility?: RoomVisibility) {
     return this.prisma.room.findMany({
       where: {
         status: 'finished',
+        ...(visibility === undefined ? {} : { visibility }),
         members: { some: { userId } },
       },
       orderBy: { endsAt: 'desc' },
@@ -104,7 +105,7 @@ export class UsersService {
       select: { id: true },
     });
     if (!user) throw new NotFoundException(`User "${username}" not found`);
-    return this.getMatchesOf(user.id);
+    return this.getMatchesOf(user.id, 'public');
   }
 
   async leaderboard({ page = 1, limit = 20 }: PaginationQueryDto) {

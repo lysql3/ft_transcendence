@@ -99,6 +99,7 @@ export class SubmissionService {
 
 		try {
 			const tests = await this.problems.loadAllTestCases(problemId);
+			if (tests.length === 0) throw new Error('Challenge has no test cases');
 
 			for (const [index, tc] of tests.entries()) {
 				const testNumber = `${index + 1}/${tests.length}`;
@@ -114,9 +115,7 @@ export class SubmissionService {
 					verdictDetail = this.buildRuntimeDetail(r, tc.isHidden);
 					this.logger.warn(
 						`Submission ${submissionId} test ${testNumber} -> ${r.judgeDescription} ` +
-							`(judge ${r.judgeStatusId}, time ${r.time}, mem ${r.memory})\n` +
-							`stderr: ${this.trunc(r.stderr)}\n` +
-							`compile: ${this.trunc(r.compileOutput)}`,
+						`(judge ${r.judgeStatusId}, time ${r.time}, mem ${r.memory})`,
 					);
 					break;
 				}
@@ -125,9 +124,7 @@ export class SubmissionService {
 					final = 'wrong_answer';
 					verdictDetail = tc.isHidden ? 'Wrong answer' : `Wrong answer on test ${index + 1}`;
 					this.logger.warn(
-						`Submission ${submissionId} test ${testNumber} -> wrong answer\n` +
-							`expected: ${this.trunc(tc.expectedOutput)}\n` +
-							`actual:   ${this.trunc(r.stdout)}`,
+						`Submission ${submissionId} test ${testNumber} -> wrong answer`,
 					);
 					break;
 				}

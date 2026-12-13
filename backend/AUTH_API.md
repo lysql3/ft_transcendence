@@ -108,7 +108,7 @@ Use Better Auth's client methods (`requestPasswordReset`, `resetPassword`, and `
 
 ## Secret Handling
 
-The tracked `.env.example` has a populated GitHub client secret field. Replace it with a placeholder and revoke or rotate the credential if it was valid. Keep the replacement in an ignored local `.env` or a deployment secret store. Remove resolved environment values from CI output by using `docker compose config --quiet` for configuration validation. Keep the client secret out of `VITE_*` variables and frontend bundles.
+Keep deployment credentials in an ignored local `.env` or a deployment secret store. Revoke or rotate any GitHub credential that was valid when it appeared in an older template. Production requires a fresh Better Auth secret. CI validates Compose with `config --quiet` so resolved values stay out of workflow output. Keep the client secret out of `VITE_*` variables and frontend bundles.
 
 ## Better Auth References
 

@@ -1,4 +1,5 @@
 import { config } from 'dotenv';
+import { createHash } from 'node:crypto';
 import * as path from 'node:path';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
@@ -10,8 +11,17 @@ import { PrismaClient } from './generated/prisma/client.js';
 config({ path: path.resolve(process.cwd(), '../.env') });
 
 const betterAuthSecret = process.env.BETTER_AUTH_SECRET;
-if (!betterAuthSecret) {
+if (!betterAuthSecret?.trim()) {
   throw new Error('BETTER_AUTH_SECRET is required');
+}
+
+if (process.env.NODE_ENV === 'production') {
+  // Reject the value previously published in .env.example without storing it again.
+  const oldTemplateSecretDigest = 'cb018d6ef38eef01e1da7aa3f206fe35ca50dc0888e0f2639c49c1d77eb052bd';
+  const secretDigest = createHash('sha256').update(betterAuthSecret).digest('hex');
+  if (betterAuthSecret.trim().length < 32 || secretDigest === oldTemplateSecretDigest) {
+    throw new Error('Set BETTER_AUTH_SECRET to a new random secret of at least 32 characters for production');
+  }
 }
 
 const githubClientId = process.env.GITHUB_CLIENT_ID;
@@ -88,7 +98,7 @@ export const createAuth = (prisma: PrismaClient) => {
     },
     secret: betterAuthSecret,
     baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
-    trustedOrigins: [frontendUrl, 'http://10.11.43.114:5173'],
+    trustedOrigins: [frontendUrl],
 
     emailAndPassword: {
       enabled: true,
