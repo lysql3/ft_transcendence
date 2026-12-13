@@ -33,10 +33,10 @@ export default function ChallengeWorkspace({ challenge, roomId }: ChallengeWorks
     <Card
       variant="gradient"
       padding="none"
-      className="grid w-full grid-cols-1 gap-gutter p-gutter lg:grid-cols-[var(--split-columns)] lg:gap-0"
+      className="grid w-full grid-cols-1 gap-gutter p-gutter [--panel-height:max(75dvh,32rem)] lg:grid-cols-[var(--split-columns)] lg:grid-rows-[var(--panel-height)] lg:gap-0"
       style={
         {
-          "--split-columns": `${descriptionWidth}fr 1rem ${100 - descriptionWidth}fr`,
+          "--split-columns": `minmax(0, ${descriptionWidth}fr) 1rem minmax(0, ${100 - descriptionWidth}fr)`,
         } as CSSProperties
       }
     >
@@ -57,7 +57,7 @@ export default function ChallengeWorkspace({ challenge, roomId }: ChallengeWorks
         fallback={
           <Card
             variant="solid"
-            className="flex h-[85dvh] min-h-[32rem] items-center justify-center"
+            className="flex h-(--panel-height) min-h-0 min-w-0 items-center justify-center lg:h-auto"
           >
             <Spinner label="Loading coding workspace" />
           </Card>

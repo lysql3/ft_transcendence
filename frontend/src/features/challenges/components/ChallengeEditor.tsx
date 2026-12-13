@@ -132,7 +132,7 @@ export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorPr
     <Card
       variant="solid"
       padding="none"
-      className="flex h-[75dvh] min-h-[32rem] min-w-0 flex-col overflow-hidden"
+      className="flex h-(--panel-height) min-h-0 min-w-0 flex-col overflow-hidden lg:h-auto"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
         <span className="text-sm text-foreground">Solution</span>
