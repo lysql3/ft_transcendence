@@ -1,42 +1,105 @@
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
-import { Card } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
+import { Popup } from "@/components/ui/Popup";
 import { Spinner } from "@/components/ui/Spinner";
 import { applyEditorTheme } from "../lib/monaco";
 import ChallengeOutput from "./ChallengeOutput";
 import { Button } from "@/components/ui/Button";
-import { Play, Send } from "lucide-react";
+import { CircleCheck, Play, Send } from "lucide-react";
 import { ResizeHandle } from "@/components/ui/ResizeHandle";
-import type { Challenge, EditorLanguage } from "../types/challenge";
+import { useChallengeExecution } from "../hooks/useChallengeExecution";
+import type { Challenge } from "../types/challenge";
 
-const editorLanguages = {
-  javascript: { label: "JavaScript", filename: "solution.js" },
-  typescript: { label: "TypeScript", filename: "solution.ts" },
+type AvailableLanguage = { id: number; name: string };
+
+type ChallengeEditorProps = {
+  challenge: Challenge;
+  roomId?: number;
 };
 
-type ChallengeEditorProps = { challenge: Challenge };
-
-export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
-  const [language, setLanguage] = useState<EditorLanguage>("javascript");
+export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorProps) {
+  const [languages, setLanguages] = useState<AvailableLanguage[]>([]);
+  const [language, setLanguage] = useState<string>();
+  const [languageError, setLanguageError] = useState("");
+  const [languageRequest, setLanguageRequest] = useState(0);
   const [outputHeight, setOutputHeight] = useState(160);
+  const [showSolved, setShowSolved] = useState(false);
   const editorAreaRef = useRef<HTMLDivElement>(null);
-
   const [maxOutputHeight, setMaxOutputHeight] = useState(160);
-
-  const [drafts, setDrafts] = useState<Record<EditorLanguage, string>>(() => ({
-    javascript:
-      challenge.starterCode?.javascript ?? "// Write your solution here.\n",
-    typescript: challenge.starterCode?.typescript ?? "// Write your solution here.\n",
-  }));
-
-  const code = drafts[language];
+  const [drafts, setDrafts] = useState(challenge.starterCode ?? {});
+  const selectedLanguage = languages.find(({ name }) => name === language);
+  const code =
+    language && Object.hasOwn(drafts, language) ? (drafts[language] ?? "") : "";
+  const {
+    actionsDisabled,
+    customInput,
+    setCustomInput,
+    isRunning,
+    isSubmitting,
+    runOutput,
+    handleRun,
+    handleSubmit,
+  } = useChallengeExecution({
+    problemId: challenge.id,
+    roomId,
+    visibleTestCases: challenge.visibleTestCases,
+    languageId: selectedLanguage?.id,
+    code,
+  });
 
   function updateCurrentDraft(value: string) {
-    setDrafts((current) => ({
-      ...current,
-      [language]: value,
-    }));
+    if (language) {
+      setDrafts((current) => ({ ...current, [language]: value }));
+    }
   }
+
+  async function submitSolution() {
+    const accepted = await handleSubmit();
+    if (accepted && roomId === undefined) {
+      setShowSolved(true);
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadLanguages() {
+      try {
+        const response = await fetch("/api/language", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(
+            `Could not load the language list (${response.status}).`,
+          );
+        }
+
+        const records: AvailableLanguage[] = await response.json();
+
+        if (controller.signal.aborted) return;
+        if (records.length === 0) {
+          setLanguageError("No languages are available from the server.");
+          return;
+        }
+
+        setLanguages(records);
+        setLanguage(records[0].name);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setLanguageError(
+            error instanceof Error
+              ? error.message
+              : "Could not load languages.",
+          );
+        }
+      }
+    }
+
+    void loadLanguages();
+    return () => controller.abort();
+  }, [languageRequest]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -53,7 +116,6 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
     return () => observer.disconnect();
   }, []);
 
-  // Keep at least 160px for Monaco, including after viewport changes.
   useEffect(() => {
     const area = editorAreaRef.current;
     if (!area) return;
@@ -70,66 +132,107 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
     <Card
       variant="solid"
       padding="none"
-      className="flex h-[85dvh] min-h-[32rem] min-w-0 flex-col overflow-hidden"
+      className="flex h-[75dvh] min-h-[32rem] min-w-0 flex-col overflow-hidden"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <span className="text-sm text-foreground">
-          {editorLanguages[language].filename}
-        </span>
+        <span className="text-sm text-foreground">Solution</span>
 
         <select
           aria-label="Editor language"
-          value={language}
-          onChange={(event) => {
-            const value = event.target.value;
-
-            if (value === "javascript" || value === "typescript") {
-              setLanguage(value);
-            }
-          }}
+          value={language ?? ""}
+          disabled={!language || isRunning || isSubmitting}
+          onChange={(event) => setLanguage(event.target.value)}
           className="w-auto cursor-pointer rounded-ui border border-border bg-card px-3 py-1.5 text-xs text-foreground"
         >
-          {Object.entries(editorLanguages).map(([value, config]) => (
-            <option key={value} value={value}>
-              {config.label}
+          {!language && (
+            <option value="">
+              {languageError ? "Languages unavailable" : "Loading languages…"}
+            </option>
+          )}
+          {languages.map(({ id, name }) => (
+            <option key={id} value={name}>
+              {name}
             </option>
           ))}
         </select>
       </header>
 
       <div ref={editorAreaRef} className="min-h-0 flex-1">
-        <Editor
-          height="100%"
-          path={`challenge-${challenge.id}/${editorLanguages[language].filename}`}
-          language={language}
-          theme="codearena"
-          beforeMount={applyEditorTheme}
-          value={code}
-          onChange={(value) => updateCurrentDraft(value ?? "")}
-          loading={<Spinner label="Loading code editor" />}
-          options={{
-            automaticLayout: true,
-            minimap: { enabled: false },
-            fontSize: 14,
-            fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-            accessibilitySupport: "auto",
-            ariaLabel: `${challenge.title} solution editor`,
-            tabSize: 2,
-            scrollBeyondLastLine: false,
-          }}
-        />
+        {languageError ? (
+          <div className="flex h-full flex-col items-center justify-center gap-inline p-4">
+            <p role="alert" className="text-sm text-destructive">
+              {languageError}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setLanguageError("");
+                setLanguageRequest((request) => request + 1);
+              }}
+            >
+              Retry
+            </Button>
+          </div>
+        ) : language ? (
+          <Editor
+            height="100%"
+            path={`challenge-${challenge.id}/${language}`}
+            language={language}
+            theme="codearena"
+            beforeMount={applyEditorTheme}
+            value={code}
+            onChange={(value) => updateCurrentDraft(value ?? "")}
+            loading={<Spinner label="Loading code editor" />}
+            options={{
+              automaticLayout: true,
+              minimap: { enabled: false },
+              fontSize: 14,
+              fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+              ariaLabel: `${challenge.title} solution editor`,
+              tabSize: 2,
+              scrollBeyondLastLine: false,
+            }}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <Spinner label="Loading editor languages" />
+          </div>
+        )}
       </div>
       <div
         role="group"
         aria-label="Code actions"
         className="flex shrink-0 flex-wrap items-center justify-end gap-inline border-t border-border bg-card px-4 py-3"
       >
-        <Button variant="outline" size="sm">
+        <textarea
+          aria-label="Custom input"
+          placeholder="Default: visible test cases"
+          value={customInput}
+          onChange={(event) => setCustomInput(event.target.value)}
+          disabled={isRunning}
+          maxLength={10000}
+          rows={2}
+          className="min-w-0 basis-full resize-y rounded-ui border border-input bg-background px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground sm:flex-1 sm:basis-48"
+        />
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRun}
+          loading={isRunning}
+          disabled={actionsDisabled}
+        >
           <Play aria-hidden="true" className="size-4" />
           Run code
         </Button>
 
-        <Button variant="solid" size="sm">
+        <Button
+          variant="solid"
+          size="sm"
+          onClick={submitSolution}
+          loading={isSubmitting}
+          disabled={actionsDisabled}
+        >
           <Send aria-hidden="true" className="size-4" />
           Submit
         </Button>
@@ -145,7 +248,24 @@ export default function ChallengeEditor({ challenge }: ChallengeEditorProps) {
         reverse
         onValueChange={setOutputHeight}
       />
-      <ChallengeOutput height={outputHeight} />
+      <ChallengeOutput height={outputHeight} output={runOutput} />
+      <Popup
+        open={showSolved}
+        onClose={() => setShowSolved(false)}
+        label="Solved"
+      >
+        <Card
+          variant="gradient"
+          className="flex flex-col items-center gap-inline text-center"
+        >
+          <CircleCheck aria-hidden="true" className="size-8 text-success" />
+          <CardTitle>Solved</CardTitle>
+          <p className="text-sm text-muted-foreground">{challenge.title}</p>
+          <Button variant="outline" onClick={() => setShowSolved(false)}>
+            Continue
+          </Button>
+        </Card>
+      </Popup>
     </Card>
   );
 }

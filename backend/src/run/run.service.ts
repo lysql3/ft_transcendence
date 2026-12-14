@@ -26,6 +26,7 @@ export class RunService {
 			sourceCode: dto.code,
 			languageId: judgeLanguageId,
 			stdin: dto.stdin ?? '',
+			expectedOutput: dto.expectedOutput,
 			cpuTimeLimit: 5,
 			memoryLimit: 256000,
 		});

@@ -1,0 +1,28 @@
+{
+  "title": "Reverse Integer",
+  "slug": "reverse-integer",
+  "difficulty": "medium",
+  "tags": ["math"],
+  "description": "## Input\n\nA single signed 32-bit integer `x` between -2147483648 and 2147483647.\n\n## Output\n\nPrint `x` with its digits reversed, keeping the sign. If the reversed value is outside the signed 32-bit range [-2147483648, 2147483647], print `0`.\n\nAssume your environment cannot store 64-bit integers, so the overflow check has to happen before the value actually overflows.\n\n## Examples\n\n**Example 1**\n\nInput: `123`\n\nOutput: `321`\n\n**Example 2**\n\nInput: `-123`\n\nOutput: `-321`\n\n**Example 3**\n\nInput: `120`\n\nOutput: `21`\n\nTrailing zeros disappear after reversing.",
+  "testCases": [
+    { "input": "123\n", "expectedOutput": "321\n", "isHidden": false },
+    { "input": "-123\n", "expectedOutput": "-321\n", "isHidden": false },
+    { "input": "120\n", "expectedOutput": "21\n", "isHidden": false },
+    { "input": "0\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "5\n", "expectedOutput": "5\n", "isHidden": true },
+    { "input": "-5\n", "expectedOutput": "-5\n", "isHidden": true },
+    { "input": "10\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "1000\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "-100\n", "expectedOutput": "-1\n", "isHidden": true },
+    { "input": "901000\n", "expectedOutput": "109\n", "isHidden": true },
+    { "input": "1534236469\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "2147483647\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "-2147483648\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "1000000003\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "1463847412\n", "expectedOutput": "2147483641\n", "isHidden": true },
+    { "input": "-1463847412\n", "expectedOutput": "-2147483641\n", "isHidden": true },
+    { "input": "1563847412\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "-1563847412\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "-2147483412\n", "expectedOutput": "-2143847412\n", "isHidden": true }
+  ]
+}

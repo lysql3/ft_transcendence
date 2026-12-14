@@ -1,27 +1,27 @@
-import { Navigate, Routes, Route } from "react-router-dom";
+import { Navigate, Outlet, Routes, Route } from "react-router-dom";
 
 import LoginPage from "@/features/auth/pages/LoginPage";
-import SignInPage from "@/features/auth/pages/SignUpPage";
-import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage";
-import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage";
-import ResetLinkSentPage from "@/features/auth/pages/ResetLinkSentPage";
-import PasswordResetSuccessPage from "@/features/auth/pages/PasswordResetSuccessPage";
+import SignUpPage from "@/features/auth/pages/SignUpPage";
+import TwoFactorPage from "@/features/auth/pages/TwoFactorPage";
 
 import LandingPage from "@/pages/LandingPage";
-import Dashboard from "@/pages/Dashboard";
-import ProfilePage from "@/pages/ProfilePage";
-import NotFoundPage from "@/pages/NotFoundPage";
+import Dashboard from "@/features/dashboard/DashboardPage";
+import ProfilePage from "@/features/profile/pages/ProfilePage";
 import ChallengesPage from "@/features/challenges/pages/ChallengesPage";
+import LeaderboardPage from "@/features/leaderboard/pages/LeaderboardPage";
+import RoomPage from "@/features/rooms/pages/RoomPage";
 import ChallengePage from "@/features/challenges/pages/ChallengePage";
 import SettingsPage from "../settings/pages/SettingsPage";
+import ChooseUsernamePage from "../auth/pages/ChooseUsernamePage";
+import RoomMatchPage from "@/features/rooms/pages/RoomMatchPage";
 
 import { ProtectedRoute } from "./guards/ProtectedRoute";
 import { GuestRoute } from "./guards/GuestRoute";
-import { TokenGuard } from "./guards/TokenGuard";
-import { ActionGuard } from "./guards/ActionGuard";
 import { authClient } from "../auth/lib/authClient";
+import { NavBar } from "@/components/layout/NavBar";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
+import { NotFoundRoute } from "./guards/NotFoundRoute";
 
 function HomeRoute() {
   const { data: session, isPending, error, refetch } = authClient.useSession();
@@ -45,41 +45,42 @@ function HomeRoute() {
   return session ? <Navigate to="/dashboard" replace /> : <LandingPage />;
 }
 
+function GuestLayout() {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <NavBar type="GuestNavBar" />
+      <Outlet />
+    </div>
+  );
+}
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomeRoute />} />
 
-      <Route element={<GuestRoute />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignInPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      </Route>
-
       <Route element={<ProtectedRoute />}>
+        <Route path="/choose-username" element={<ChooseUsernamePage />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/room" element={<RoomPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/:username" element={<ProfilePage />} />
         <Route path="/challenges" element={<ChallengesPage />} />
+        <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/challenges/:slug" element={<ChallengePage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/room/:roomId/match" element={<RoomMatchPage />} />
       </Route>
 
-      <Route element={<TokenGuard />}>
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route element={<GuestLayout />}>
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/two-factor" element={<TwoFactorPage />} />
+        </Route>
       </Route>
 
-      <Route element={<ActionGuard redirectTo="/forgot-password" />}>
-        <Route path="/reset-link-sent" element={<ResetLinkSentPage />} />
-      </Route>
-
-      <Route element={<ActionGuard redirectTo="/login" />}>
-        <Route
-          path="/password-reset-success"
-          element={<PasswordResetSuccessPage />}
-        />
-      </Route>
-
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path="*" element={<NotFoundRoute />} />
     </Routes>
   );
 }

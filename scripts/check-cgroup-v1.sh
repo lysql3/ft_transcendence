@@ -5,32 +5,23 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 1
 fi
 
-cgroup_version=$(docker info --format '{{.CgroupVersion}}' 2>/dev/null)
-
-if [ "$cgroup_version" = "1" ]; then
-  exit 0
+if ! cgroup_info=$(docker info --format '{{.CgroupVersion}} {{.MemoryLimit}}'); then
+  echo "Judge0 setup failed: could not query the Docker daemon." >&2
+  exit 1
 fi
 
-cat >&2 <<'EOF'
-Judge0 setup failed: Docker is using cgroup v2, but this Judge0 image requires cgroup v1.
+case "$cgroup_info" in
+  '1 true')
+    exit 0
+    ;;
+  '1 false')
+    echo 'Judge0 setup failed: Docker uses cgroup v1, but the v1 memory controller is unavailable.' >&2
+    echo 'Judge0 1.13.1 needs CONFIG_MEMCG_V1 on kernels with that option.' >&2
+    ;;
+  *)
+    echo 'Judge0 setup failed: Judge0 1.13.1 requires cgroup v1 with the memory controller enabled.' >&2
+    ;;
+esac
 
-Configure the Linux host to use cgroup v1, then reboot:
-
-  sudo sh -c 'printf "\nGRUB_CMDLINE_LINUX=\"$GRUB_CMDLINE_LINUX systemd.unified_cgroup_hierarchy=0\"\n" >> /etc/default/grub'
-  sudo update-grub
-  sudo reboot
-
-After rebooting, verify Docker reports cgroup v1:
-
-  docker info --format '{{.CgroupVersion}}'
-
-On Docker hosts using systemd, also configure /etc/docker/daemon.json with:
-
-  {"exec-opts": ["native.cgroupdriver=cgroupfs"]}
-
-Then restart Docker:
-
-  sudo systemctl restart docker
-EOF
-
+echo 'See the README section on Judge0 cgroups for local and external deployment options.' >&2
 exit 1

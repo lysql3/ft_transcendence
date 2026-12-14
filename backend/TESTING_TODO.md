@@ -11,58 +11,44 @@ Legend:
 
 ## Users
 
-- [ ] `testCreatingAUser` (`unit`): service calls `user.create` with the email and name.
-- [ ] `testCreatingAUserThroughApi` (`e2e`): `POST /api/users` returns `201` and the created user.
-- [ ] `testRejectingInvalidEmail` (`e2e`): invalid email returns `400`.
-- [ ] `testRejectingEmptyName` (`e2e`): empty name returns `400`.
-- [ ] `testRejectingLongName` (`e2e`): name over 100 characters returns `400`.
-- [ ] `testFindingAUser` (`unit`): service calls `user.findUnique` with the user ID.
-- [ ] `testGettingAUserThroughApi` (`e2e`): `GET /api/users/:id` returns the user.
-- [ ] `testListingUsers` (`unit`): service requests users ordered by newest first.
-- [ ] `testListingUsersThroughApi` (`e2e`): `GET /api/users` returns an array of users.
-- [ ] `testUpdatingAUser` (`unit`): service calls `user.update` with the ID and changed data.
-- [ ] `testUpdatingAUserThroughApi` (`e2e`): `PATCH /api/users/:id` returns the updated user.
-- [ ] `testDeletingAUser` (`unit`): service calls `user.delete` with the user ID.
-- [ ] `testDeletingAUserThroughApi` (`e2e`): `DELETE /api/users/:id` returns success.
-- [ ] `testRejectingInvalidUserId` (`e2e`): non-UUID ID returns `400`.
-- [ ] `testRejectingDuplicateEmail` (`integration`): duplicate email returns the chosen client error.
+- [x] Verify the users service selects `roomMemberships`, `wonRooms`, and `submissions` in the unit test. [Spec](src/users/users.service.spec.ts)
+- [ ] `testFetchingMyAccount` (`e2e`) verifies `GET /api/users/me` returns the account matching the session cookie.
+- [ ] `testEditingMyAccount` (`e2e`) verifies `PATCH /api/users/me` persists valid fields and rejects an invalid or duplicate username.
+- [ ] `testEditingMyProfile` (`e2e`) verifies `GET/PATCH /api/users/me/profile` returns the profile and validates and persists its bio.
+- [ ] `testReadingPublicProfiles` (`e2e`) verifies `GET /api/users/:username` returns public fields only and returns `404` for a missing user.
+- [ ] `testReadingFinishedRoomHistory` (`integration`) checks `GET /api/users/me/matches` and `GET /api/users/:username/matches` against a seeded finished room.
 
 ## Authentication
 
-- [ ] `testRegisteringAUser` (`e2e`): registration returns a user without exposing a password.
-- [ ] `testHashingAPassword` (`unit`): stored password differs from the plain password.
-- [ ] `testLoggingInAUser` (`e2e`): valid credentials return a session or token.
-- [ ] `testRejectingWrongPassword` (`e2e`): wrong password returns `401`.
-- [ ] `testLoggingOutAUser` (`e2e`): logout invalidates the session or token.
-- [ ] `testRejectingMissingToken` (`e2e`): protected route returns `401`.
-- [ ] `testRejectingExpiredToken` (`e2e`): expired token returns `401`.
-- [ ] `testPreventingUserImpersonation` (`e2e`): user cannot modify another user's protected data.
+Follow the [Better Auth and OTP contract](AUTH_API.md). Retain service and controller unit tests for isolated behavior and add HTTP coverage for the actual cookie flow.
+
+- [ ] `testRegisteringAUser` (`e2e`) covers `POST /api/auth/sign-up/email`, invalid input, duplicate accounts, and private password storage.
+- [ ] `testLoggingInAUser` (`e2e`) covers `POST /api/auth/sign-in/email` and a rejected password.
+- [ ] `testVerifyingEmailOtp` (`e2e`) covers send and resend, incorrect and expired codes, and session creation only on successful verification.
+- [ ] `testEnforcingSessionOwnership` (`e2e`) verifies that missing, expired, and signed-out cookies cannot access `/api/users/me` and that a cookie can only change its own user.
+- [ ] `testGitHubSignIn` (`integration`) covers first and returning sign-ins, the configured callback origin, and OTP before protected routes.
 
 ## Rooms
 
-- [ ] `testCreatingARoom` (`e2e`): authenticated user can create a room.
-- [ ] `testJoiningARoom` (`e2e`): player can join an open room.
-- [ ] `testLeavingARoom` (`e2e`): player can leave a room.
-- [ ] `testListingOpenRooms` (`e2e`): only joinable rooms are returned.
-- [ ] `testFindingARoom` (`e2e`): valid room ID returns the room.
-- [ ] `testUpdatingRoomSettings` (`e2e`): room owner can change settings.
-- [ ] `testDeletingARoom` (`e2e`): room owner can delete the room.
-- [ ] `testRejectingDuplicateRoomJoin` (`e2e`): joining the same room twice fails predictably.
-- [ ] `testRejectingFullRoom` (`e2e`): joining a full room fails.
-- [ ] `testRejectingInvalidRoomId` (`e2e`): malformed room ID returns `400`.
-- [ ] `testPreventingUnauthorizedRoomUpdate` (`e2e`): non-owner cannot change settings.
-- [ ] `testPreventingNonOwnerRoomDeletion` (`e2e`): non-owner cannot delete the room.
+- [ ] `testCreatingARoom` (`e2e`) verifies that `POST /api/room` creates a waiting room with the authenticated creator as its first member.
+- [ ] `testValidatingRoomCapacity` (`e2e`) covers the default capacity of 8, valid capacities of 2 through 8, and rejection of values outside that range.
+- [ ] `testJoiningARoom` (`e2e`) verifies that `POST /api/room/join` adds a player to a waiting room using its code.
+- [ ] `testRejectingDuplicateRoomJoin` (`e2e`) verifies that a player already in an active room cannot join again.
+- [ ] `testRejectingFullOrStartedRoom` (`e2e`) covers a ninth player trying to join an eight-player room and an attempted join after a room starts.
+- [ ] `testLeavingARoom` (`e2e`) verifies that `POST /api/room/:id/leave` removes a non-creator from a waiting room.
+- [ ] `testListingPublicWaitingRooms` (`e2e`) verifies that `GET /api/room` lists public waiting rooms and includes their member counts.
+- [ ] `testFindingARoom` (`e2e`) verifies that `GET /api/room/:code` looks up the room by code and returns `404` for an unknown code.
+- [ ] `testClosingARoom` (`e2e`) verifies that `DELETE /api/room/:id` lets the creator close a waiting room and rejects attempts by other users or after play starts.
 
 ## Room Lifecycle
 
-- [ ] `testStartingARoom` (`e2e`): owner can start a ready room.
-- [ ] `testPreventingEarlyRoomStart` (`e2e`): room cannot start before its requirements are met.
-- [ ] `testEndingARoom` (`e2e`): active room can be ended once.
-- [ ] `testPreventingUnauthorizedRoomStart` (`e2e`): non-owner cannot start the room.
-- [ ] `testNotifyingPlayersWhenRoomStarts` (`realtime`): all room clients receive a start event.
-- [ ] `testNotifyingPlayersWhenRoomEnds` (`realtime`): all room clients receive an end event.
-- [ ] `testHandlingPlayerDisconnect` (`realtime`): disconnected player leaves room state.
-- [ ] `testReconnectingAPlayer` (`realtime`): reconnecting player receives current room state.
+- [ ] `testStartingARoom` (`e2e`) verifies that the creator can start a waiting room through `POST /api/room/:id/start` with 2, 3, or 8 players and that the server stores `startedAt` and `endsAt`.
+- [ ] `testPreventingEarlyRoomStart` (`e2e`) verifies that a room with one member cannot start.
+- [ ] `testPreventingUnauthorizedRoomStart` (`e2e`) verifies that non-creators cannot start the room.
+- [ ] `testNotifyingPlayersWhenRoomStarts` (`realtime`) verifies that subscribed room members receive the same `room:started` timestamps and can load the same challenge.
+- [ ] `testEndingARoom` (`integration`) covers server-side completion and a match reaching its deadline once the game rules are defined.
+- [ ] `testNotifyingPlayersWhenRoomEnds` (`realtime`) verifies that all subscribed players see the same persisted outcome after completion is implemented.
+- [ ] `testReconnectingAPlayer` (`realtime`) briefly disconnects a player during a match and verifies that reconnecting restores the same membership, challenge, deadline, and any outcome reached while offline.
 
 ## Challenges
 
@@ -88,29 +74,26 @@ Legend:
 - [ ] `testDetectingTimeout` (`integration`): non-terminating source is stopped and marked timed out.
 - [ ] `testLimitingSubmissionSize` (`e2e`): oversized code is rejected.
 - [ ] `testPreventingUnsafeExecution` (`integration`): code cannot access unauthorized host resources.
-- [ ] `testRecordingSubmissionResult` (`integration`): result, duration, and status are persisted.
+- [ ] `testRecordingSubmissionResult` (`integration`): status and verdict detail are persisted.
 
 ## Competition Scoring
 
-- [ ] `testCalculatingCompletionTime` (`unit`): score includes the expected elapsed time.
-- [ ] `testCalculatingCharacterCount` (`unit`): score counts characters using the defined rule.
-- [ ] `testCalculatingExecutionEfficiency` (`unit`): score uses the defined runtime or memory metric.
-- [ ] `testRankingPlayersByTime` (`unit`): fastest valid submission ranks first.
-- [ ] `testRankingPlayersByCharacters` (`unit`): shortest valid submission ranks first.
-- [ ] `testRankingPlayersByEfficiency` (`unit`): most efficient valid submission ranks first.
-- [ ] `testHandlingEqualScores` (`unit`): tied scores use the documented tie-breaker.
-- [ ] `testUpdatingLeaderboardAfterSubmission` (`integration`): accepted submission changes rankings.
-- [ ] `testFreezingScoresWhenRoomEnds` (`integration`): later submissions cannot change final rankings.
+Define the win condition, tie handling, and treatment of submissions still being judged at the deadline before asserting specific outcomes.
+
+- [ ] `testAssociatingMatchSubmissionsWithTheRoom` (`integration`) verifies that judging records each participant's attempt against its active room and assigned challenge.
+- [ ] `testDecidingMatchOutcomes` (`unit`) covers the documented rules for accepted and rejected verdicts, simultaneous accepted verdicts, and a deadline without a qualifying solution.
+- [ ] `testHandlingVerdictsAtTheDeadline` (`integration`) covers a submission that arrives after the deadline and a verdict that arrives after the deadline for a submission received in time.
+- [ ] `testPersistingFinalMatchResults` (`integration`) verifies that the final result persists across reloads and drives match history and any ranking updates under the documented rules.
+- [ ] `testFreezingTheMatchOutcome` (`integration`) verifies that new submissions and late verdicts cannot change a finalized result.
 
 ## Real-Time Features
 
+- [x] Supply the current gateway dependencies and verify the ping test. [Spec](src/events/events.gateway.spec.ts)
 - [ ] `testConnectingToRoomSocket` (`realtime`): authorized player connects successfully.
 - [ ] `testRejectingUnauthorizedSocket` (`realtime`): unauthenticated socket connection is rejected.
 - [ ] `testBroadcastingPlayerJoin` (`realtime`): existing players receive a join event.
 - [ ] `testBroadcastingPlayerLeave` (`realtime`): remaining players receive a leave event.
-- [ ] `testBroadcastingSubmissionStatus` (`realtime`): clients receive pending, running, and completed status.
-- [ ] `testBroadcastingScoreUpdate` (`realtime`): clients receive the updated score.
-- [ ] `testBroadcastingLeaderboardUpdate` (`realtime`): clients receive the new leaderboard.
+- [ ] `testDeliveringMatchUpdates` (`realtime`) verifies that players receive verdict and result updates according to the agreed event contract. Verify rankings are updated after a match through the leaderboard API.
 - [ ] `testBroadcastingRoomStart` (`realtime`): clients receive the same start timestamp.
 - [ ] `testBroadcastingRoomEnd` (`realtime`): clients receive the final results.
 - [ ] `testHandlingDuplicateSocketConnection` (`realtime`): duplicate connection follows the chosen policy.
@@ -119,12 +102,12 @@ Legend:
 
 ## Concurrency
 
-- [ ] `testPreventingDoubleRoomJoin` (`integration`): simultaneous joins do not exceed room capacity.
-- [ ] `testPreventingDoubleSubmission` (`integration`): one request cannot create duplicate submissions.
-- [ ] `testHandlingSimultaneousSubmissions` (`integration`): concurrent submissions receive independent results.
-- [ ] `testKeepingLeaderboardConsistent` (`integration`): concurrent scores produce one valid ordering.
-- [ ] `testPreventingSubmissionAfterRoomEnds` (`e2e`): ended room rejects new submissions.
-- [ ] `testPreventingRoomStartRaceCondition` (`integration`): room starts only once.
+- [ ] `testPreventingRoomOverfill` (`integration`) races two joins for the eighth seat and verifies that only one succeeds.
+- [ ] `testPreventingDuplicateMemberships` (`integration`) races joins from the same user and verifies that the user ends up in only one active room.
+- [ ] `testStartingARoomOnce` (`integration`) races two start requests and verifies that one transition sets the timestamps.
+- [ ] `testHandlingSimultaneousSubmissions` (`integration`) judges submissions from several players concurrently and verifies that each verdict is tied to the correct player and room.
+- [ ] `testFinalizingAMatchOnce` (`integration`) races competing qualifying verdicts and deadline processing, then verifies that the documented result is persisted once.
+- [ ] `testSynchronizingConcurrentRoomClients` (`realtime`) runs the same match with 3 and 8 clients, including one reconnect, and verifies that all clients converge on the same countdown and final outcome.
 
 ## Database and Infrastructure
 

@@ -1,32 +1,30 @@
-# React + TypeScript + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React application uses Vite, Tailwind CSS, and Monaco Editor. It includes solo coding challenges, accounts and profiles, a leaderboard, friends, and chat. The Arena for rooms of 2–8 players is in progress.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From the repository root, run `make dev-mock` and open `http://localhost:5173` with the default settings. For a frontend-only development process, start the backend separately and run these commands from `frontend/` using Node.js 24.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Vite proxies `/api` and `/socket.io` to `http://localhost:3000` by default. Set `BACKEND_URL` when the backend uses a different address. In production, the Nginx gateway serves the built frontend and proxies requests to the backend.
+
+## Run the frontend checks
+
+```sh
+npm run lint
+npm run build
+```
+
+The build runs TypeScript checks and bundles the frontend with Vite.
+
+## Resources
+
+- [Project setup and production gateway](../README.md)
+- [Routes and auth guards](src/features/routes/AppRoutes.tsx)
+- [Shared UI components](src/components/ui) and [theme styles](src/index.css)
+- [Release tracker](../TEST.md)

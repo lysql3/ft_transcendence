@@ -58,7 +58,16 @@ export class AnalyticsService {
       day.setUTCDate(day.getUTCDate() - 1);
     }
     // ------------------------
-    const profile = await this.prisma.userProfile.findUnique({
+    const profile = await this.prisma.userProfile.findUnique({     some: {
+25
+ 
+            userId,
+26
+ 
+            status: 'accepted',
+27
+ 
+          },
       where: { userId },
       select: { elo: true },
     });

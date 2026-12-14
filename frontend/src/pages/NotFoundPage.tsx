@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, Bug, Home, RotateCcw, Terminal } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Logo } from "@/components/ui/Logo";
+import { cn } from "@/lib/cn";
 
 const excuses = [
   "The page passed locally. Obviously.",
@@ -12,19 +12,18 @@ const excuses = [
   "We tried turning the URL off and on again. Still nothing.",
 ];
 
-export default function NotFoundPage() {
+export default function NotFoundPage({ className = "min-h-dvh" }: { className?: string }) {
   const navigate = useNavigate();
   const [excuseIndex, setExcuseIndex] = useState(0);
 
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-background">
+    <main className={cn("relative flex flex-col overflow-hidden bg-background", className)}>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(var(--border)_1px,transparent_1px),linear-gradient(90deg,var(--border)_1px,transparent_1px)] bg-size-[48px_48px] opacity-15"
       />
 
       <header className="relative mx-auto flex w-full max-w-page items-center justify-between gap-gutter px-gutter py-6">
-        <Link to="/" aria-label="CodeArena home"><Logo /></Link>
         <span className="flex items-center gap-2 text-xs uppercase tracking-ui text-muted-foreground">
           <span aria-hidden="true" className="size-2 rounded-full bg-warning" />
           <span className="hidden sm:inline">Uncharted territory</span>

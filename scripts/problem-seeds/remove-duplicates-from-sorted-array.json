@@ -1,0 +1,19 @@
+{
+  "title": "Remove Duplicates from Sorted Array",
+  "slug": "remove-duplicates-from-sorted-array",
+  "difficulty": "easy",
+  "tags": ["array", "two-pointers"],
+  "description": "## Input\n\nLine 1: integer `n` (1 to 30000), the length of the array.\n\nLine 2: `n` space-separated integers in non-decreasing order, each between -100 and 100.\n\n## Output\n\nLet `k` be the number of distinct values in the array.\n\nLine 1: print `k`.\n\nLine 2: print the `k` distinct values in sorted order, separated by single spaces.\n\nThe original problem asks you to do this in-place with O(1) extra memory. Your solution should do the same: overwrite the first `k` positions of the array, then print them.\n\n## Examples\n\n**Example 1**\n\nInput:\n```\n3\n1 1 2\n```\n\nOutput:\n```\n2\n1 2\n```\n\n**Example 2**\n\nInput:\n```\n10\n0 0 1 1 1 2 2 3 3 4\n```\n\nOutput:\n```\n5\n0 1 2 3 4\n```",
+  "testCases": [
+    { "input": "3\n1 1 2\n", "expectedOutput": "2\n1 2\n", "isHidden": false },
+    { "input": "10\n0 0 1 1 1 2 2 3 3 4\n", "expectedOutput": "5\n0 1 2 3 4\n", "isHidden": false },
+    { "input": "1\n5\n", "expectedOutput": "1\n5\n", "isHidden": true },
+    { "input": "2\n7 7\n", "expectedOutput": "1\n7\n", "isHidden": true },
+    { "input": "5\n1 2 3 4 5\n", "expectedOutput": "5\n1 2 3 4 5\n", "isHidden": true },
+    { "input": "5\n-1 -1 -1 -1 -1\n", "expectedOutput": "1\n-1\n", "isHidden": true },
+    { "input": "4\n1 1 2 2\n", "expectedOutput": "2\n1 2\n", "isHidden": true },
+    { "input": "3\n1 2 2\n", "expectedOutput": "2\n1 2\n", "isHidden": true },
+    { "input": "6\n-100 -100 0 0 100 100\n", "expectedOutput": "3\n-100 0 100\n", "isHidden": true },
+    { "input": "7\n-3 -3 -2 -1 -1 0 0\n", "expectedOutput": "4\n-3 -2 -1 0\n", "isHidden": true }
+  ]
+}

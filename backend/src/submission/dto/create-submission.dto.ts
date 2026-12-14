@@ -1,4 +1,4 @@
-import { IsInt, IsString, MinLength } from 'class-validator';
+import { IsInt, IsString, MinLength, IsOptional } from 'class-validator';
 
 export class CreateSubmissionDto {
 	@IsInt()
@@ -10,4 +10,8 @@ export class CreateSubmissionDto {
 	@IsString()
 	@MinLength(1)
 	code: string;
+
+	@IsOptional()
+	@IsInt()
+	roomId?: number;
 }

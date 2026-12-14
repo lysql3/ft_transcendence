@@ -1,3 +1,4 @@
+import { getIdenticonUrl } from "@/lib/identicon";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
@@ -6,18 +7,23 @@ import { Dropdown } from "@/components/ui/DropDown";
 import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
 import {
   Settings,
-  Bell,
   ChevronDown,
+  Code,
+  Home,
   LogOut,
   Menu,
+  Trophy,
   User as UserIcon,
   X,
+  type LucideIcon,
 } from "lucide-react";
+import { NotificationPopover } from "@/features/notifications/components/NotificationPopover";
 import { authClient } from "@/features/auth/lib/authClient";
 
 export type NavLink = {
   label: string;
   href: string;
+  icon?: LucideIcon;
   /** Other routes that represent the same navigation section. */
   activePaths?: string[];
 };
@@ -31,9 +37,9 @@ type NavUser = {
 const guestLinks: NavLink[] = [];
 
 const userLinks: NavLink[] = [
-  { label: "Home", href: "/", activePaths: ["/dashboard"] },
-  { label: "Challenges", href: "/challenges" },
-  { label: "Leaderboard", href: "/leaderboard" },
+  { label: "Home", href: "/", icon: Home, activePaths: ["/dashboard"] },
+  { label: "Challenges", href: "/challenges", icon: Code },
+  { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
 ];
 
 type LinkItemProps = {
@@ -43,14 +49,14 @@ type LinkItemProps = {
 };
 
 const desktopLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `block border-b pb-1 text-sm font-medium transition-colors duration-(--duration) ease-ui hover:text-accent ${
+  `flex items-center gap-2 border-b pb-1 text-sm font-medium transition-colors duration-(--duration) ease-ui hover:text-accent ${
     isActive
       ? "border-accent text-accent"
       : "border-transparent text-muted-foreground"
   }`;
 
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `block py-3 text-sm font-medium transition-colors duration-(--duration) ease-ui hover:text-accent ${
+  `flex items-center gap-2 py-3 text-sm font-medium transition-colors duration-(--duration) ease-ui hover:text-accent ${
     isActive ? "text-accent" : "text-muted-foreground"
   }`;
 
@@ -69,7 +75,7 @@ export function LinkItem({
         isDesktop ? "hidden items-center gap-8 md:flex" : "flex flex-col py-2"
       }
     >
-      {links.map(({ label, href, activePaths = [] }) => {
+      {links.map(({ label, href, icon: Icon, activePaths = [] }) => {
         const isActive = [href, ...activePaths].some((path) =>
           matchPath({ path, end: href === "/" }, pathname),
         );
@@ -88,6 +94,7 @@ export function LinkItem({
               })}
               onClick={onNavigate}
             >
+              {Icon && <Icon aria-hidden="true" className="size-4 shrink-0" />}
               {label}
             </Link>
           </li>
@@ -161,21 +168,6 @@ function GuestNavBar() {
 
 /* ---------------------------------- User ---------------------------------- */
 
-function NotificationButton({ hasUnread = true }: { hasUnread?: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-label={hasUnread ? "Notifications (unread)" : "Notifications"}
-      className="relative cursor-pointer rounded-ui p-2 text-muted-foreground transition-colors duration-(--duration) ease-ui hover:text-accent"
-    >
-      <Bell className="size-5" />
-      {hasUnread && (
-        <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent shadow-glow" />
-      )}
-    </button>
-  );
-}
-
 function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
   const navigate = useNavigate();
   const { data: session } = authClient.useSession();
@@ -184,10 +176,14 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
   const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const user: NavUser = suppliedUser ?? {
-    name: session?.user.username || session?.user.name || "Player",
+    name: session?.user.username || "Player",
     email: session?.user.email || "example@example.com",
-    avatarUrl: "https://api.dicebear.com/10.x/identicon/svg?backgroundColor=101216&rowColor=ff2e88,00e5ff,ffe600,7cff00,ff6a00,b400ff&seed=" + (session?.user?.name || "Player"),
+    avatarUrl: session?.user?.image,
   };
+
+  const fallbackAvatarUrl = suppliedUser
+    ? getIdenticonUrl(suppliedUser.name)
+    : getIdenticonUrl(session?.user?.username, session?.user?.id);
 
   const close = () => setOpen(false);
 
@@ -239,7 +235,12 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
 
   const menuHeader = (
     <div className="flex items-center gap-3">
-      <Avatar src={user.avatarUrl} name={user.name} className="size-10" />
+      <Avatar
+        src={user.avatarUrl}
+        fallbackSrc={fallbackAvatarUrl}
+        name={user.name}
+        className="size-10"
+      />
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-foreground">
           {user.name}
@@ -253,7 +254,7 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
     <header className="sticky top-0 z-50 border-b border-border bg-background/20 backdrop-blur-glass transition-colors duration-(--duration) ease-ui">
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-page items-center gap-gutter px-gutter py-4"
+        className="relative mx-auto flex max-w-page items-center gap-gutter px-gutter py-4"
       >
         <Link to="/" aria-label="CodeArena home" className="shrink-0">
           <Logo />
@@ -265,7 +266,7 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:ml-0">
-          <NotificationButton />
+          {session && <NotificationPopover key={session.session.id} />}
 
           <Dropdown
             align="right"
@@ -279,6 +280,7 @@ function UserNavBar({ user: suppliedUser }: { user?: NavUser }) {
               >
                 <Avatar
                   src={user.avatarUrl}
+                  fallbackSrc={fallbackAvatarUrl}
                   name={user.name}
                   className="size-8"
                 />

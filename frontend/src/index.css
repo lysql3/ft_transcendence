@@ -453,7 +453,7 @@
   --warning: #78460e;
   --info: #275983;
 
-  --radius: 4px;
+  --radius: 8px;
   --blur: 6px;
   --glow-box: 0 0 22px -6px color-mix(in srgb, var(--accent) 45%, transparent);
   --glow-text: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -478,7 +478,7 @@
   --warning: #734609;
   --info: #1e5880;
 
-  --radius: 4px;
+  --radius: 0px;
   --blur: 6px;
   --glow-box: 0 0 22px -6px color-mix(in srgb, var(--accent) 45%, transparent);
   --glow-text: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);
@@ -612,15 +612,24 @@
   }
 
   /* Tech-styled custom scrollbar */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) var(--bg-primary);
+    }
+  }
+
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   ::-webkit-scrollbar-track {
     background: var(--bg-primary);
+    border-radius: var(--radius-ui);
   }
   ::-webkit-scrollbar-thumb {
     background: var(--border);
+    border-radius: var(--radius-ui);
   }
   ::-webkit-scrollbar-thumb:hover {
     background: var(--accent);

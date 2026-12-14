@@ -13,4 +13,8 @@ export class RunCodeDto {
 	@IsString()
 	@MaxLength(10000)
 	stdin?: string;
+
+	@IsOptional()
+	@IsString()
+	expectedOutput?: string;
 }

@@ -1,5 +1,4 @@
 export type ChallengeDifficulty = "Easy" | "Medium" | "Hard";
-export type EditorLanguage = "javascript" | "typescript";
 
 export type ChallengeSummary = {
   id: number;
@@ -19,7 +18,7 @@ export type Challenge = ChallengeSummary & {
     expectedOutput: string;
   }[];
   hiddenTestCount: number;
-  starterCode?: Partial<Record<EditorLanguage, string>>;
+  starterCode?: Partial<Record<string, string>>;
 };
 
 export type ChallengeFilter = string;

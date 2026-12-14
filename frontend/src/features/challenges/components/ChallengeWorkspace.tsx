@@ -8,9 +8,12 @@ import ChallengeProblemPanel from "./ChallengeProblemPanel";
 const ChallengeEditor = lazy(() => import("./ChallengeEditor"));
 
 // Shared coding surface. Solo and PvP pages own their routing and mode-specific UI.
-type ChallengeWorkspaceProps = { challenge: Challenge };
+type ChallengeWorkspaceProps = {
+  challenge: Challenge;
+  roomId?: number;
+};
 
-export default function ChallengeWorkspace({ challenge }: ChallengeWorkspaceProps) {
+export default function ChallengeWorkspace({ challenge, roomId }: ChallengeWorkspaceProps) {
   const [descriptionWidth, setDescriptionWidth] = useState(50);
 
   function getDescriptionPixelsPerUnit(handle: HTMLButtonElement) {
@@ -60,7 +63,7 @@ export default function ChallengeWorkspace({ challenge }: ChallengeWorkspaceProp
           </Card>
         }
       >
-        <ChallengeEditor key={challenge.id} challenge={challenge} />
+        <ChallengeEditor key={challenge.id} challenge={challenge} roomId={roomId} />
       </Suspense>
     </Card>
   );

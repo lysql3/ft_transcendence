@@ -16,7 +16,7 @@ import {
 } from "@/features/auth/schemas/auth";
 import { Link } from "react-router-dom";
 import { useEmailAuthSubmit } from "../hooks/useEmailAuthSubmit";
-import { GoogleSignInButton } from "./GoogleSignInButton";
+import { GitHubSignInButton } from "./GitHubSignInButton";
 import { useState } from "react";
 
 const serverErrorFields: Record<string, "username" | "email" | "password"> = {
@@ -35,7 +35,7 @@ const linkClass =
   "text-accent underline underline-offset-4 transition-colors duration-(--duration) hover:text-accent/80";
 
 export function SignUpForm({ className }: { className?: string }) {
-  const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
+  const [isGitHubSubmitting, setIsGitHubSubmitting] = useState(false);
   const {
     register,
     handleSubmit,
@@ -158,7 +158,13 @@ export function SignUpForm({ className }: { className?: string }) {
                 {...register("terms")}
                 aria-invalid={errors.terms ? true : undefined}
                 aria-describedby={errors.terms ? "terms-error" : undefined}
-                className="mt-0.5 size-4 shrink-0 cursor-pointer rounded-ui border-border bg-card accent-accent"
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter") return;
+
+                  event.preventDefault();
+                  if (!event.repeat) event.currentTarget.click();
+                }}
+                className="mt-0.5 size-4 shrink-0 cursor-pointer rounded-ui border-border bg-card accent-accent focus-visible:outline-offset-2"
               />
               <label
                 htmlFor="terms"
@@ -190,18 +196,18 @@ export function SignUpForm({ className }: { className?: string }) {
             variant="solid"
             size="lg"
             loading={isSubmitting}
-            disabled={!isValid || isGoogleSubmitting}
+            disabled={!isValid || isGitHubSubmitting}
             className="mt-2 w-full"
           >
             Sign up
           </Button>
 
-          <GoogleSignInButton
-            label="Sign up with Google"
+          <GitHubSignInButton
+            label="Continue with GitHub"
             disabled={isSubmitting}
             onStart={() => clearErrors("root")}
             onError={(message) => setError("root", { type: "server", message })}
-            onLoadingChange={setIsGoogleSubmitting}
+            onLoadingChange={setIsGitHubSubmitting}
           />
           {errors.root?.message && (
             <p role="alert" className="text-xs text-destructive text-center">
