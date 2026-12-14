@@ -1,0 +1,22 @@
+{
+  "title": "Search Insert Position",
+  "slug": "search-insert-position",
+  "difficulty": "easy",
+  "tags": ["array", "binary-search"],
+  "description": "## Input\n\nLine 1: integer `n` (1 to 10000), the length of the array.\n\nLine 2: `n` distinct integers in ascending order, separated by spaces. Each is between -10000 and 10000.\n\nLine 3: integer `target`, between -10000 and 10000.\n\n## Output\n\nPrint the index of `target` if it is in the array. Otherwise print the index where it would be inserted to keep the array sorted.\n\nYour algorithm should run in O(log n) time.\n\n## Examples\n\n**Example 1**\n\nInput:\n```\n4\n1 3 5 6\n5\n```\n\nOutput: `2`\n\n**Example 2**\n\nInput:\n```\n4\n1 3 5 6\n2\n```\n\nOutput: `1`\n\n**Example 3**\n\nInput:\n```\n4\n1 3 5 6\n7\n```\n\nOutput: `4`",
+  "testCases": [
+    { "input": "4\n1 3 5 6\n5\n", "expectedOutput": "2\n", "isHidden": false },
+    { "input": "4\n1 3 5 6\n2\n", "expectedOutput": "1\n", "isHidden": false },
+    { "input": "4\n1 3 5 6\n7\n", "expectedOutput": "4\n", "isHidden": false },
+    { "input": "4\n1 3 5 6\n0\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "1\n1\n1\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "1\n1\n2\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "1\n1\n0\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "5\n-10 -5 0 5 10\n-5\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "5\n-10 -5 0 5 10\n-7\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "5\n-10 -5 0 5 10\n10\n", "expectedOutput": "4\n", "isHidden": true },
+    { "input": "5\n-10 -5 0 5 10\n11\n", "expectedOutput": "5\n", "isHidden": true },
+    { "input": "2\n-10000 10000\n-10000\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "2\n-10000 10000\n10000\n", "expectedOutput": "1\n", "isHidden": true }
+  ]
+}

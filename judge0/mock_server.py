@@ -3,9 +3,10 @@
 import json
 import os
 from argparse import ArgumentParser
+from base64 import b64encode
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 
@@ -18,9 +19,11 @@ LANGUAGE_IDS = {language["id"] for language in LANGUAGES}
 PORT = 2358
 STATUS_PATH = "/mock/status"
 MAX_BODY_BYTES = 1024 * 1024
+BASE64_FIELDS = ("stdout", "stderr", "compile_output")
+ACCEPTED_STATUS = 3
 MOCK_STDOUT = os.environ.get("JUDGE0_MOCK_STDOUT", "Mock output")
 VERDICTS = {
-    "accepted": (3, "Accepted", {"stdout": MOCK_STDOUT, "time": "0.001", "memory": 1024}),
+    "accepted": (ACCEPTED_STATUS, "Accepted", {"stdout": MOCK_STDOUT, "time": "0.001", "memory": 1024}),
     "wrong_answer": (4, "Wrong Answer", {"stdout": MOCK_STDOUT, "time": "0.001", "memory": 1024}),
     "time_limit_exceeded": (5, "Time Limit Exceeded", {"time": "2.000", "memory": 1024}),
     "compilation_error": (6, "Compilation Error", {"compile_output": "Mock compilation error"}),
@@ -45,7 +48,8 @@ class JudgeMockHandler(BaseHTTPRequestHandler):
             self.reply(404, {"error": "Not found"})
 
     def do_POST(self):
-        path = urlsplit(self.path).path
+        url = urlsplit(self.path)
+        path = url.path
         if path != "/submissions" and not (
             path == STATUS_PATH and self.client_address[0] == "127.0.0.1"
         ):
@@ -75,6 +79,18 @@ class JudgeMockHandler(BaseHTTPRequestHandler):
             return
 
         status_id, description, fields = self.server.verdict
+        if parse_qs(url.query).get("base64_encoded") == ["true"]:
+            fields = {
+                name: b64encode(value.encode("utf-8")).decode("ascii")
+                if name in BASE64_FIELDS else value
+                for name, value in fields.items()
+            }
+
+        expected_output = body.get("expected_output")
+        if status_id == ACCEPTED_STATUS and isinstance(expected_output, str):
+            # Judge0 uses the same encoding for expected_output and stdout.
+            fields = {**fields, "stdout": expected_output}
+
         self.reply(201, {
             "stdout": None,
             "stderr": None,

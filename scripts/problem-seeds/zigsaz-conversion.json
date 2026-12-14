@@ -1,0 +1,25 @@
+{
+  "title": "Zigzag Conversion",
+  "slug": "zigzag-conversion",
+  "difficulty": "medium",
+  "tags": ["string"],
+  "description": "## Input\n\nLine 1: a string `s` of 1 to 1000 characters, made of English letters (lower and upper case), `,` and `.`. It contains no spaces.\n\nLine 2: an integer `numRows` between 1 and 1000.\n\n## Output\n\nWrite `s` in a zigzag pattern on `numRows` rows: go down the rows one character at a time, then diagonally up, then down again, and so on. Then read the rows one by one, top to bottom, and print the resulting string.\n\nFor `PAYPALISHIRING` on 3 rows:\n\n```\nP   A   H   N\nA P L S I I G\nY   I   R\n```\n\nReading line by line gives `PAHNAPLSIIGYIR`.\n\n## Examples\n\n**Example 1**\n\nInput:\n```\nPAYPALISHIRING\n3\n```\n\nOutput: `PAHNAPLSIIGYIR`\n\n**Example 2**\n\nInput:\n```\nPAYPALISHIRING\n4\n```\n\nOutput: `PINALSIGYAHRPI`\n\n```\nP     I    N\nA   L S  I G\nY A   H R\nP     I\n```\n\n**Example 3**\n\nInput:\n```\nA\n1\n```\n\nOutput: `A`",
+  "testCases": [
+    { "input": "PAYPALISHIRING\n3\n", "expectedOutput": "PAHNAPLSIIGYIR\n", "isHidden": false },
+    { "input": "PAYPALISHIRING\n4\n", "expectedOutput": "PINALSIGYAHRPI\n", "isHidden": false },
+    { "input": "A\n1\n", "expectedOutput": "A\n", "isHidden": false },
+    { "input": "AB\n1\n", "expectedOutput": "AB\n", "isHidden": true },
+    { "input": "AB\n2\n", "expectedOutput": "AB\n", "isHidden": true },
+    { "input": "ABC\n2\n", "expectedOutput": "ACB\n", "isHidden": true },
+    { "input": "ABC\n5\n", "expectedOutput": "ABC\n", "isHidden": true },
+    { "input": "ABCDE\n2\n", "expectedOutput": "ACEBD\n", "isHidden": true },
+    { "input": "ABCDE\n3\n", "expectedOutput": "AEBDC\n", "isHidden": true },
+    { "input": "ABCDEFGH\n3\n", "expectedOutput": "AEBDFHCG\n", "isHidden": true },
+    { "input": "A,B.C\n2\n", "expectedOutput": "ABC,.\n", "isHidden": true },
+    { "input": "PAYPALISHIRING\n1\n", "expectedOutput": "PAYPALISHIRING\n", "isHidden": true },
+    { "input": "PAYPALISHIRING\n2\n", "expectedOutput": "PYAIHRNAPLSIIG\n", "isHidden": true },
+    { "input": "PAYPALISHIRING\n5\n", "expectedOutput": "PHASIYIRPLIGAN\n", "isHidden": true },
+    { "input": "PAYPALISHIRING\n14\n", "expectedOutput": "PAYPALISHIRING\n", "isHidden": true },
+    { "input": "PAYPALISHIRING\n1000\n", "expectedOutput": "PAYPALISHIRING\n", "isHidden": true }
+  ]
+}

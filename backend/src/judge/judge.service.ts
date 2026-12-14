@@ -17,6 +17,7 @@ export type JudgeStatus =
 							sourceCode: string;
 							languageId: number;
 							stdin: string;
+							expectedOutput?: string;
 							cpuTimeLimit?: number;
 							memoryLimit?: number;
 						}
@@ -68,6 +69,8 @@ export type JudgeStatus =
 							private readonly logger = new Logger(JudgeService.name);
 							private readonly baseUrl = process.env.JUDGE0_URL ?? 'http://judge0:2358';
 							private readonly token = process.env.JUDGE0_AUTH_TOKEN ?? '';
+							private readonly useMockExpectedOutput =
+								process.env.NODE_ENV === 'development' && process.env.JUDGE0_MOCK_EXPECTED_OUTPUT === '1';
 
 							private headers() {
 								return {
@@ -86,6 +89,9 @@ export type JudgeStatus =
 											source_code: b64encode(input.sourceCode),
 											language_id: input.languageId,
 											stdin: b64encode(input.stdin),
+											...(this.useMockExpectedOutput && typeof input.expectedOutput === 'string'
+												? { expected_output: b64encode(input.expectedOutput) }
+												: {}),
 											cpu_time_limit: input.cpuTimeLimit ?? 2,
 											memory_limit: input.memoryLimit ?? 256000,
 										}),

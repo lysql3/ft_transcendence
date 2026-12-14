@@ -227,6 +227,8 @@ make host-backend
 
 ## 🧪 Testing & Quality Assurance
 
+For manual checks in one or more browsers, use the [browser testing checklist](BROWSER_TESTING.md).
+
 ### 1. Local Testing
 
 ```bash
@@ -365,7 +367,7 @@ make judge-mock-status JUDGE0_MOCK_STATUS=internal_error
 
 The new verdict applies to subsequent requests immediately. Repeat the Run or Submit action in the app or rerun the API command above. The mock keeps the live setting in memory and returns to its startup verdict after a restart.
 
-Set the initial verdict and simulated stdout when starting the mock.
+Set the initial verdict and fallback stdout when starting the mock.
 
 ```bash
 make dev-mock JUDGE0_MOCK_STATUS=accepted JUDGE0_MOCK_STDOUT='42'
@@ -373,14 +375,16 @@ make dev-mock JUDGE0_MOCK_STATUS=accepted JUDGE0_MOCK_STDOUT='42'
 
 | `JUDGE0_MOCK_STATUS` | Judge0 ID | Result in the app |
 | -------------------- | --------- | ----------------- |
-| `accepted` (default) | `3` | Configured stdout, timing, and memory |
+| `accepted` (default) | `3` | Expected output for each test, plus simulated timing and memory |
 | `wrong_answer` | `4` | Wrong-answer verdict with configured stdout |
 | `time_limit_exceeded` | `5` | Time-limit verdict with simulated timing and memory |
 | `compilation_error` | `6` | Mock error in `compileOutput` |
 | `runtime_error` | `11` | Mock error in `stderr` |
 | `internal_error` | `13` | Internal-error verdict |
 
-Every verdict uses the same response fields. Fields without a value are `null`. `JUDGE0_MOCK_STDOUT` supplies one stdout value for every request with an `accepted` or `wrong_answer` verdict. To test a full submission being accepted, choose a problem whose test cases all expect that stdout value. The app compares stdout against each test case after it receives an `accepted` verdict.
+In accepted mode, **Submit** and **Run code** with visible tests get each test's expected output. The app still compares the output and saves the submission verdict in PostgreSQL. `JUDGE0_MOCK_STDOUT` sets the output for custom-input runs and simulated wrong answers. Its default is `Mock output`.
+
+To check saved progress, submit a challenge your test user has yet to solve, then refresh **Profile**. The solved count increases by one and total XP increases by 100. Repeating the same challenge keeps those totals steady. [Browser testing checklist](BROWSER_TESTING.md)
 
 ### Stop or switch back
 
