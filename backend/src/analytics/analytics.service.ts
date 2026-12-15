@@ -23,11 +23,21 @@ export class AnalyticsService {
           some: { userId, status: 'accepted' },
         },
       },
-      select: { id: true },
+      select: { id: true, difficulty: true },
       orderBy: { id: 'asc' },
     });
 
     const solvedProblemIds = solvedProblems.map((problem) => problem.id);
+
+    const totals = await this.prisma.problem.groupBy({
+      by: ['difficulty'],
+      _count: { _all: true },
+    });
+
+    const progressFor = (difficulty: string) => ({
+      solved: solvedProblems.filter((problem) => problem.difficulty === difficulty).length,
+      total: totals.find((group) => group.difficulty === difficulty)?._count._all ?? 0,
+    });
 
     const acceptedSubmissions = await this.prisma.submission.findMany({
       where: { userId, status: 'accepted' },
@@ -121,6 +131,11 @@ export class AnalyticsService {
     return {
       challengesSolved: solvedProblemIds.length,
       solvedProblemIds,
+      progress: {
+        easy: progressFor('easy'),
+        medium: progressFor('medium'),
+        hard: progressFor('hard'),
+      },
       currentStreak,
       rank,
       wins,

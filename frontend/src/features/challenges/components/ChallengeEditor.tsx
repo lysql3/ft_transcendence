@@ -14,11 +14,13 @@ import type { Challenge } from "../types/challenge";
 type AvailableLanguage = { id: number; name: string };
 
 type ChallengeEditorProps = {
+  draftKey: string;
   challenge: Challenge;
   roomId?: number;
+  onSolved: () => void;
 };
 
-export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorProps) {
+export default function ChallengeEditor({ draftKey, challenge, roomId, onSolved }: ChallengeEditorProps) {
   const [languages, setLanguages] = useState<AvailableLanguage[]>([]);
   const [language, setLanguage] = useState<string>();
   const [languageError, setLanguageError] = useState("");
@@ -27,10 +29,12 @@ export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorPr
   const [showSolved, setShowSolved] = useState(false);
   const editorAreaRef = useRef<HTMLDivElement>(null);
   const [maxOutputHeight, setMaxOutputHeight] = useState(160);
-  const [drafts, setDrafts] = useState(challenge.starterCode ?? {});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [storageError, setStorageError] = useState(false);
   const selectedLanguage = languages.find(({ name }) => name === language);
-  const code =
-    language && Object.hasOwn(drafts, language) ? (drafts[language] ?? "") : "";
+  const code = language
+    ? (drafts[language] ?? challenge.starterCode?.[language] ?? "")
+    : "";
   const {
     actionsDisabled,
     customInput,
@@ -48,17 +52,31 @@ export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorPr
     code,
   });
 
+  function selectLanguage(name: string) {
+    setLanguage(name);
+    try {
+      localStorage.setItem(draftKey, name);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
   function updateCurrentDraft(value: string) {
-    if (language) {
-      setDrafts((current) => ({ ...current, [language]: value }));
+    if (!language) return;
+    setDrafts((current) => ({ ...current, [language]: value }));
+    try {
+      localStorage.setItem(`${draftKey}:${language}`, value);
+      localStorage.setItem(draftKey, language);
+    } catch {
+      setStorageError(true);
     }
   }
 
   async function submitSolution() {
     const accepted = await handleSubmit();
-    if (accepted && roomId === undefined) {
-      setShowSolved(true);
-    }
+    if (!accepted) return;
+    onSolved();
+    if (roomId === undefined) setShowSolved(true);
   }
 
   useEffect(() => {
@@ -84,8 +102,21 @@ export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorPr
           return;
         }
 
+        const saved: Record<string, string> = {};
+        let preferred: string | null = null;
+        try {
+          preferred = localStorage.getItem(draftKey);
+          for (const { name } of records) {
+            const draft = localStorage.getItem(`${draftKey}:${name}`);
+            if (draft !== null) saved[name] = draft;
+          }
+        } catch {
+          setStorageError(true);
+        }
+
+        setDrafts(saved);
         setLanguages(records);
-        setLanguage(records[0].name);
+        setLanguage(records.find(({ name }) => name === preferred)?.name ?? records[0].name);
       } catch (error) {
         if (!controller.signal.aborted) {
           setLanguageError(
@@ -99,7 +130,7 @@ export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorPr
 
     void loadLanguages();
     return () => controller.abort();
-  }, [languageRequest]);
+  }, [draftKey, languageRequest]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -132,7 +163,7 @@ export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorPr
     <Card
       variant="solid"
       padding="none"
-      className="flex h-[75dvh] min-h-[32rem] min-w-0 flex-col overflow-hidden"
+      className="flex h-(--panel-height) min-h-0 min-w-0 flex-col overflow-hidden lg:h-auto"
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
         <span className="text-sm text-foreground">Solution</span>
@@ -141,7 +172,7 @@ export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorPr
           aria-label="Editor language"
           value={language ?? ""}
           disabled={!language || isRunning || isSubmitting}
-          onChange={(event) => setLanguage(event.target.value)}
+          onChange={(event) => selectLanguage(event.target.value)}
           className="w-auto cursor-pointer rounded-ui border border-border bg-card px-3 py-1.5 text-xs text-foreground"
         >
           {!language && (
@@ -157,6 +188,11 @@ export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorPr
         </select>
       </header>
 
+      {storageError && (
+        <p role="alert" className="px-4 py-2 text-xs text-warning">
+          Draft storage unavailable. Copy your code before leaving.
+        </p>
+      )}
       <div ref={editorAreaRef} className="min-h-0 flex-1">
         {languageError ? (
           <div className="flex h-full flex-col items-center justify-center gap-inline p-4">
@@ -177,7 +213,7 @@ export default function ChallengeEditor({ challenge, roomId }: ChallengeEditorPr
         ) : language ? (
           <Editor
             height="100%"
-            path={`challenge-${challenge.id}/${language}`}
+            path={`/drafts/${draftKey}/${language}`}
             language={language}
             theme="codearena"
             beforeMount={applyEditorTheme}

@@ -22,7 +22,7 @@ const emptyStats: ProfileStats = {
 export default function DashboardPage() {
   const { data: session } = authClient.useSession();
   const user = session?.user;
-  const { details, stats = emptyStats } = useProfileData(user?.id);
+  const { totalXp, stats = emptyStats } = useProfileData(user?.id);
 
   return (
     <ThemedBackground pattern="dashboard">
@@ -31,7 +31,7 @@ export default function DashboardPage() {
           name={user?.username ?? "Player"}
           avatarUrl={user?.image}
           fallbackAvatarUrl={getIdenticonUrl(user?.username, user?.id)}
-          elo={details?.elo}
+          totalXp={totalXp}
           rank={stats.rank}
           level={stats.level}
           xp={stats.xp}
@@ -43,7 +43,7 @@ export default function DashboardPage() {
           </div>
           <div className="grid min-w-0 gap-stack">
             <ChallengePracticeCard />
-            <RecentResultCard />
+            {user && <RecentResultCard userId={user.id} />}
           </div>
         </div>
       </main>

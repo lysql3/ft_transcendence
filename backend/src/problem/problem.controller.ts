@@ -35,7 +35,7 @@ export class ProblemController {
 	@ApiOkResponse({ type: ProblemDetailDto })
 	@ApiNotFoundResponse({ description: 'No problem has this slug' })
 	@Get(':slug')
-	findOne(@Param('slug') slug: string) {
-		return this.problemService.findOneBySlug(slug);
+	findOne(@Param('slug') slug: string, @Session() session: UserSession | null) {
+		return this.problemService.findOneBySlug(slug, session?.user.id);
 	}
 }

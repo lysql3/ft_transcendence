@@ -2,11 +2,13 @@ import { UserPlus, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
+import { getSocket } from "@/lib/socket";
 import type { RoomMember } from "../types/room";
 import { RoomInviteFriend, type RoomInviteFriendUser } from "./RoomInviteFriend";
 
 type LobbyFriend = {
   user: RoomInviteFriendUser;
+  online: boolean;
 };
 
 type RoomInvitePanelProps = {
@@ -22,32 +24,78 @@ export function RoomInvitePanel({ roomId, members, disabled }: RoomInvitePanelPr
   >("loading");
 
   useEffect(() => {
-    const controller = new AbortController();
+    const socket = getSocket();
+    let request: AbortController | undefined;
+    let presenceUpdates = new Map<string, boolean>();
+
+    function onPresence({ userId, online }: { userId: string; online: boolean }) {
+      presenceUpdates.set(userId, online);
+      setFriends((current) =>
+        current.map((friend) =>
+          friend.user.id === userId ? { ...friend, online } : friend,
+        ),
+      );
+    }
 
     async function loadFriends() {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      const { signal } = controller;
+      const updatesWhileLoading = new Map<string, boolean>();
+      presenceUpdates = updatesWhileLoading;
+
       try {
         const response = await fetch("/api/friends", {
           credentials: "include",
-          signal: controller.signal,
+          cache: "no-store",
+          signal,
         });
 
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const data: LobbyFriend[] = await response.json();
-        if (controller.signal.aborted) return;
-        setFriends(data);
+        if (signal.aborted) return;
+        setFriends(data.map((friend) => ({
+          ...friend,
+          online: updatesWhileLoading.get(friend.user.id) ?? friend.online,
+        })));
         setFriendsStatus("ready");
       } catch {
-        if (!controller.signal.aborted) setFriendsStatus("error");
+        if (!signal.aborted) {
+          setFriendsStatus((status) => status === "ready" ? status : "error");
+        }
+      } finally {
+        if (request === controller) request = undefined;
       }
     }
 
+    function onNotification({ type }: { type: string }) {
+      if (type === "friend_accepted") void loadFriends();
+    }
+
+    function refreshWhenVisible() {
+      if (!document.hidden && !request) void loadFriends();
+    }
+
+    socket.on("friend:presence", onPresence);
+    socket.on("notification:new", onNotification);
+    socket.on("connect", loadFriends);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const refreshTimer = window.setInterval(refreshWhenVisible, 10_000);
     void loadFriends();
-    return () => controller.abort();
+    return () => {
+      window.clearInterval(refreshTimer);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      request?.abort();
+      socket.off("friend:presence", onPresence);
+      socket.off("notification:new", onNotification);
+      socket.off("connect", loadFriends);
+    };
   }, []);
 
   const availableFriends = friends.filter(
-    ({ user }) => !members.some(({ userId }) => userId === user.id),
+    ({ online, user }) => online && !members.some(({ userId }) => userId === user.id),
   );
 
   return (
@@ -90,7 +138,7 @@ export function RoomInvitePanel({ roomId, members, disabled }: RoomInvitePanelPr
           />
         ))}
       </ul>
-      {friends.length > 0 && availableFriends.length === 0 && (
+      {friendsStatus === "ready" && friends.length > 0 && availableFriends.length === 0 && (
         <div
           role="status"
           className="mt-3 grid justify-items-center gap-2 rounded-ui border border-dashed border-border bg-background/50 px-3 py-4 text-center"
@@ -99,7 +147,7 @@ export function RoomInvitePanel({ roomId, members, disabled }: RoomInvitePanelPr
             <Users aria-hidden="true" className="size-4" />
           </span>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            All your friends are already in the room.
+            No online friends available to invite.
           </p>
         </div>
       )}

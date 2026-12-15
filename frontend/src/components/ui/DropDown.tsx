@@ -65,8 +65,10 @@ export function Dropdown({
     const left = align === "right" ? rect.right - panel.offsetWidth : rect.left;
     const below = rect.bottom + gap;
     const above = rect.top - panel.offsetHeight - gap;
+    const fitsBelow = below + panel.offsetHeight <= window.innerHeight;
     panel.style.left = `${Math.max(gap, Math.min(left, window.innerWidth - panel.offsetWidth - gap))}px`;
-    panel.style.top = `${below + panel.offsetHeight <= window.innerHeight ? below : Math.max(gap, above)}px`;
+    panel.style.top = `${fitsBelow ? below : Math.max(gap, above)}px`;
+    panel.style.setProperty("--popover-motion-direction", fitsBelow ? "-1" : "1");
 
     function dismissOnMove(event: Event) {
       if (event.target instanceof Node && panel?.contains(event.target)) return;
@@ -151,11 +153,13 @@ export function Dropdown({
     buttons[next]?.focus();
   }
 
-  const menu = open && (
+  const menu = (
     <div
       ref={panelRef}
+      data-open={open}
+      inert={!open}
       className={cn(
-        "z-50 max-w-[calc(100vw-2rem)] rounded-ui border border-border bg-popover p-1 text-left text-popover-foreground shadow-lg shadow-black/25 backdrop-blur-glass",
+        "popover-motion z-50 max-w-[calc(100vw-2rem)] rounded-ui border border-border bg-popover p-1 text-left text-popover-foreground shadow-lg shadow-black/25 backdrop-blur-glass [--popover-motion-direction:-1]",
         portal ? "fixed" : cn("absolute mt-2", align === "right" ? "right-0" : "left-0"),
         menuClassName,
       )}
@@ -254,7 +258,7 @@ export function Dropdown({
           setOpen(true);
         },
       })}
-      {open && (portal ? createPortal(menu, document.body) : menu)}
+      {portal ? createPortal(menu, document.body) : menu}
     </div>
   );
 }

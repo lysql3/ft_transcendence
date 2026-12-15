@@ -1,3 +1,8 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Spinner } from "@/components/ui/Spinner";
+import { authClient } from "@/features/auth/lib/authClient";
+import { useProfileRequest } from "@/features/profile/hooks/useProfileData";
 import { Card, CardHeader, CardContent } from "@/components/ui/Card";
 import { Bar } from "@/components/ui/Bar";
 import { cn } from "@/lib/cn";
@@ -6,10 +11,8 @@ import { challengeDifficulties, difficultyPresentation } from "../lib/difficulty
 
 type ProgressCounts = { total: number; solved: number };
 
-const sampleProgress: Record<ChallengeDifficulty, ProgressCounts> = {
-  Easy: { total: 10, solved: 3 },
-  Medium: { total: 8, solved: 2 },
-  Hard: { total: 5, solved: 1 },
+type ProgressResponse = {
+  progress: Record<Lowercase<ChallengeDifficulty>, ProgressCounts>;
 };
 
 type DifficultyProgressCardProps = ProgressCounts & {
@@ -65,23 +68,41 @@ function DifficultyProgressCard({
 }
 
 export default function ChallengeProgress() {
+  const { data: session } = authClient.useSession();
+  const [attempt, setAttempt] = useState(0);
+  const analytics = useProfileRequest<ProgressResponse>(
+    "/api/analytics/me",
+    session ? `${session.user.id}:${attempt}` : undefined,
+  );
+  const progress = analytics?.data?.progress;
+
   return (
     <section aria-labelledby="challenge-progress-title" className="space-y-4">
-      <div>
-        <h2 id="challenge-progress-title" className="text-lg font-semibold uppercase tracking-ui">
-          Your progress
-        </h2>
-        <p className="text-xs text-muted-foreground">Sample values</p>
-      </div>
-      <div className="grid grid-cols-1 gap-stack sm:grid-cols-3">
-        {challengeDifficulties.map((difficulty) => (
-          <DifficultyProgressCard
-            key={difficulty}
-            difficulty={difficulty}
-            {...sampleProgress[difficulty]}
-          />
-        ))}
-      </div>
+      <h2 id="challenge-progress-title" className="text-lg font-semibold uppercase tracking-ui">
+        Your progress
+      </h2>
+      {!analytics ? (
+        <Spinner label="Loading challenge progress" />
+      ) : progress ? (
+        <div className="grid grid-cols-1 gap-stack sm:grid-cols-3">
+          {challengeDifficulties.map((difficulty) => (
+            <DifficultyProgressCard
+              key={difficulty}
+              difficulty={difficulty}
+              {...progress[difficulty.toLowerCase() as keyof typeof progress]}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-inline">
+          <p role="alert" className="text-sm text-destructive">
+            {analytics.error || "Challenge progress is unavailable."}
+          </p>
+          <Button size="sm" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
+            Try again
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

@@ -27,8 +27,9 @@ export function Popup({ open, onClose, label, children, className }: PopupProps)
     <dialog
       ref={dialogRef}
       aria-label={label}
+      inert={!open}
       className={cn(
-        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-ui bg-transparent p-0 text-foreground backdrop:bg-background/75 backdrop:backdrop-blur-glass",
+        "popup-motion m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-ui bg-transparent p-0 text-foreground backdrop:bg-background/75 backdrop:backdrop-blur-glass",
         className,
       )}
       onCancel={(event) => {

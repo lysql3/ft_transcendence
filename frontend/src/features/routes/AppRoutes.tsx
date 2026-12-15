@@ -5,6 +5,7 @@ import SignUpPage from "@/features/auth/pages/SignUpPage";
 import TwoFactorPage from "@/features/auth/pages/TwoFactorPage";
 
 import LandingPage from "@/pages/LandingPage";
+import LegalPage from "@/pages/LegalPage";
 import Dashboard from "@/features/dashboard/DashboardPage";
 import ProfilePage from "@/features/profile/pages/ProfilePage";
 import ChallengesPage from "@/features/challenges/pages/ChallengesPage";
@@ -73,6 +74,8 @@ export function AppRoutes() {
       </Route>
 
       <Route element={<GuestLayout />}>
+        <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+        <Route path="/terms" element={<LegalPage kind="terms" />} />
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />

@@ -55,7 +55,12 @@ export function UpwardPopover({
         <Chevron aria-hidden="true" className="size-4 shrink-0" />
       </Button>
 
-      <div id={panelId} hidden={!open} className="absolute inset-x-0 bottom-full z-20 mb-2">
+      <div
+        id={panelId}
+        data-open={open}
+        inert={!open}
+        className="popover-motion absolute inset-x-0 bottom-full z-20 mb-2"
+      >
         <Card
           variant="solid"
           padding="sm"

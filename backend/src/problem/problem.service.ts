@@ -92,7 +92,7 @@ export class ProblemService {
 
 	  return { items, total: Number(counts[0].total), page, limit };
 	}
-	async findOneBySlug(slug: string) {
+	async findOneBySlug(slug: string, userId?: string) {
 		const problem = await this.prisma.problem.findUnique({
 			where: { slug },
 			include: { testCases: { orderBy: { id: 'asc' } } },
@@ -101,9 +101,14 @@ export class ProblemService {
 
 		const { descriptionPath, testCases, ...meta } = problem;
 		const visible = testCases.filter((tc) => !tc.isHidden);
+		const accepted = userId === undefined ? null : await this.prisma.submission.findFirst({
+			where: { problemId: problem.id, userId, status: 'accepted' },
+			select: { id: true },
+		});
 
 		return {
 			...meta,
+			solved: userId === undefined ? null : accepted !== null,
 			description: await readFile(join(DATA_DIR, descriptionPath), 'utf-8'),
 			// only visible tests are exposed, hidden ones never leave the server
 			visibleTestCases: await Promise.all(

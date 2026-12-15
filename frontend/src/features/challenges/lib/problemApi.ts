@@ -1,4 +1,4 @@
-import type { Challenge, ChallengeSummary } from "../types/challenge";
+import type { Challenge, ChallengeDifficulty, ChallengeSummary } from "../types/challenge";
 
 const difficultyLabels = {
   easy: "Easy",
@@ -48,9 +48,10 @@ async function get<T>(url: string, signal: AbortSignal): Promise<T> {
 }
 
 export async function listProblems(
-  { page, tag, limit, search, sort }: {
+  { page, tag, difficulty, limit, search, sort }: {
     page: number;
     tag?: string;
+    difficulty?: ChallengeDifficulty;
     limit?: number;
     search?: string;
     sort?: ProblemSort | null;
@@ -59,6 +60,7 @@ export async function listProblems(
 ): Promise<ProblemPage> {
   const params = new URLSearchParams({ page: String(page) });
   if (tag) params.set("tag", tag);
+  if (difficulty) params.set("difficulty", difficulty.toLowerCase());
   if (search) params.set("search", search);
   if (limit !== undefined) params.set("limit", String(limit));
   if (sort) {

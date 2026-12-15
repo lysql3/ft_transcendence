@@ -16,15 +16,10 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
 } from "@/components/ui/Card";
 import { Logo } from "@/components/ui/Logo";
 import { Button } from "@/components/ui/Button";
-
-/* ---------- Data (replace with API data later) ---------- */
-
-const stats = { playersOnline: 1200, activeMatches: 20 };
 
 const currentYear = new Date().getFullYear();
 
@@ -135,23 +130,6 @@ function HeroCard({ className = "" }: { className?: string }) {
           and climb the leaderboard.
         </CardDescription>
       </CardContent>
-
-      <CardFooter>
-        <dl className="flex flex-wrap gap-x-8 gap-y-3 text-xs tracking-widest">
-          <div>
-            <dt className="text-muted-foreground">PLAYERS ONLINE</dt>
-            <dd className="text-xl font-bold tabular-nums text-accent">
-              {stats.playersOnline.toLocaleString()}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">ACTIVE MATCHES</dt>
-            <dd className="text-xl font-bold tabular-nums text-accent">
-              {stats.activeMatches.toLocaleString()}
-            </dd>
-          </div>
-        </dl>
-      </CardFooter>
     </Card>
   );
 }

@@ -572,6 +572,57 @@
   animation: page-enter 450ms ease-in-out both;
 }
 
+.popover-motion[data-open="false"] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .popover-motion,
+  .popup-motion {
+    --panel-offset: calc(0.375rem * var(--popover-motion-direction, 1));
+    opacity: 1;
+    translate: 0 0;
+    transition-property: opacity, translate, display;
+    transition-duration: var(--duration);
+    transition-timing-function: ease-in;
+    transition-behavior: allow-discrete;
+  }
+
+  .popup-motion {
+    transition-property: opacity, translate, display, overlay;
+  }
+
+  .popover-motion[data-open="false"],
+  .popup-motion:not([open]) {
+    opacity: 0;
+    translate: 0 var(--panel-offset);
+  }
+
+  .popup-motion::backdrop {
+    transition:
+      opacity var(--duration, 200ms) ease-in,
+      display var(--duration, 200ms) allow-discrete,
+      overlay var(--duration, 200ms) allow-discrete;
+  }
+
+  .popup-motion:not([open])::backdrop {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @starting-style {
+    .popover-motion[data-open="true"],
+    .popup-motion[open] {
+      opacity: 0;
+      translate: 0 var(--panel-offset);
+    }
+
+    .popup-motion[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
 @layer base {
   html {
     scrollbar-gutter: stable;

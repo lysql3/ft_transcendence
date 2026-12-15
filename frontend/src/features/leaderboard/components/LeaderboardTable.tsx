@@ -88,7 +88,7 @@ export default function LeaderboardTable() {
 
       {data && data.items.length > 0 && (
         <table className="w-full table-fixed text-left text-sm">
-          <caption className="sr-only">Global Elo rankings</caption>
+          <caption className="sr-only">Global rankings by total XP</caption>
           <thead className="bg-secondary text-xs uppercase tracking-ui text-muted-foreground">
             <tr>
               <th scope="col" className="w-16 px-3 py-4 sm:w-24 sm:px-gutter">
@@ -99,9 +99,9 @@ export default function LeaderboardTable() {
               </th>
               <th
                 scope="col"
-                className="w-20 px-3 py-4 text-right sm:w-32 sm:px-gutter"
+                className="w-28 px-3 py-4 text-right sm:w-32 sm:px-gutter"
               >
-                Elo
+                Total XP
               </th>
             </tr>
           </thead>

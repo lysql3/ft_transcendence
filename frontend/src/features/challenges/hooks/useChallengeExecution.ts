@@ -4,7 +4,13 @@ import type { Challenge } from "../types/challenge";
 import { getSocket } from "../../../lib/socket";
 import { readApiErrorMessage } from "@/lib/readApiErrorMessage";
 
-async function fetchStatus(id: number, signal: AbortSignal) {
+type SubmissionVerdict = {
+  id: number;
+  status: string;
+  verdictDetail?: string | null;
+};
+
+async function fetchVerdict(id: number, signal: AbortSignal): Promise<SubmissionVerdict> {
   const response = await fetch(`/api/submission/${id}`, {
     credentials: "include",
     signal,
@@ -12,60 +18,84 @@ async function fetchStatus(id: number, signal: AbortSignal) {
   if (!response.ok) {
     throw new Error(`Could not load the verdict (HTTP ${response.status}).`);
   }
-  const result: { status: string } = await response.json();
-  return result.status;
+  return response.json();
 }
 
-function waitForVerdict(id: number, signal: AbortSignal): Promise<string> {
+function waitForVerdict(id: number, signal: AbortSignal): Promise<SubmissionVerdict> {
   const socket = getSocket();
 
-  return new Promise<string>((resolve, reject) => {
+  return new Promise<SubmissionVerdict>((resolve, reject) => {
+    const request = new AbortController();
     let settled = false;
+    let checking = false;
+    let polling = !socket.connected;
+    let pollTimer: number | undefined;
 
-    const finish = (action: () => void) => {
-      if (settled) return;
+    function finish() {
       settled = true;
       socket.off("submission:updated", onUpdate);
+      socket.off("disconnect", onDisconnect);
       signal.removeEventListener("abort", onAbort);
-      window.clearTimeout(timer);
-      action();
-    };
+      window.clearTimeout(deadline);
+      window.clearTimeout(pollTimer);
+      request.abort();
+    }
 
-    const onUpdate = (data: { id: number; status: string }) => {
-      if (data.id === id && data.status !== "pending") {
-        finish(() => resolve(data.status));
+    function onUpdate(data: SubmissionVerdict) {
+      if (settled || data.id !== id || data.status === "pending") return;
+      finish();
+      resolve(data);
+    }
+
+    function onAbort() {
+      finish();
+      reject(signal.reason);
+    }
+
+    async function checkVerdict() {
+      if (settled || checking) return;
+      checking = true;
+      try {
+        onUpdate(await fetchVerdict(id, request.signal));
+      } catch (error) {
+        if (settled) return;
+        // A dropped network connection can also interrupt the HTTP request.
+        if (!polling || !(error instanceof TypeError)) {
+          finish();
+          reject(error);
+        }
+      } finally {
+        checking = false;
+        if (polling && !settled) {
+          pollTimer = window.setTimeout(checkVerdict, 1_000);
+        }
       }
-    };
+    }
 
-    const onAbort = () => {
-      finish(() => reject(new DOMException("Aborted", "AbortError")));
-    };
+    function onDisconnect() {
+      polling = true;
+      socket.off("submission:updated", onUpdate);
+      socket.off("disconnect", onDisconnect);
+      void checkVerdict();
+    }
 
-    const timer = window.setTimeout(() => {
-      finish(() => reject(new DOMException("Timed out", "TimeoutError")));
+    const deadline = window.setTimeout(() => {
+      finish();
+      reject(new DOMException("Timed out", "TimeoutError"));
     }, 120_000);
 
-    socket.on("submission:updated", onUpdate);
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+
     signal.addEventListener("abort", onAbort);
-
-    fetchStatus(id, signal)
-      .then((status) => {
-        if (status !== "pending") finish(() => resolve(status));
-      })
-      .catch((error) => finish(() => reject(error)));
+    if (!polling) {
+      socket.on("submission:updated", onUpdate);
+      socket.on("disconnect", onDisconnect);
+    }
+    void checkVerdict();
   });
-}
-
-async function pollVerdict(id: number, signal: AbortSignal): Promise<string> {
-  const pollSignal = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
-  let status = "pending";
-
-  while (status === "pending") {
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 1_000));
-    pollSignal.throwIfAborted();
-    status = await fetchStatus(id, pollSignal);
-  }
-  return status;
 }
 
 type ChallengeExecutionOptions = {
@@ -245,22 +275,24 @@ export function useChallengeExecution({
         );
       }
 
-      const submission: { id: number; status: string } = await response.json();
-      submissionId = submission.id;
-      let status = submission.status;
+      let verdict: SubmissionVerdict = await response.json();
+      submissionId = verdict.id;
 
       if (controller.signal.aborted) return;
-      if (status === "pending") {
+      if (verdict.status === "pending") {
         setRunOutput(`Submission #${submissionId}: Judging…`);
-        status = getSocket().connected
-          ? await waitForVerdict(submissionId, controller.signal)
-          : await pollVerdict(submissionId, controller.signal);
+        verdict = await waitForVerdict(submissionId, controller.signal);
       }
       if (!controller.signal.aborted) {
+        const status = verdict.status.replaceAll("_", " ");
+        const summary = `Submission #${submissionId}: ${status}`;
+        const detail = verdict.verdictDetail?.trim();
         setRunOutput(
-          `Submission #${submissionId}: ${status.replaceAll("_", " ")}`,
+          detail && detail.toLowerCase() !== status.toLowerCase()
+            ? `${summary}\n\n${detail}`
+            : summary,
         );
-        return status === "accepted";
+        return verdict.status === "accepted";
       }
     } catch (error) {
       if (controller.signal.aborted) return;
