@@ -98,7 +98,7 @@ export default function ProfilePage() {
             stats={{ totalXp: publicUser.profile?.xp, wins: publicUser._count.wonRooms }}
           />
         )}
-        {user && <MatchHistoryCard userId={user.id} username={username} />}
+        {user && <MatchHistoryCard key={user.id} userId={user.id} username={username} />}
       </main>
     </ThemedBackground>
   );

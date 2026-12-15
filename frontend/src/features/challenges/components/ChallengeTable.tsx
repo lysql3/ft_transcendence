@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
-import type { ChallengeFilter } from "../types/challenge";
+import type { ChallengeDifficulty, ChallengeFilter } from "../types/challenge";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -7,6 +7,7 @@ import ChallengeRow from "./ChallengeRow";
 import { useState, useRef, useEffect, useId, useMemo } from "react";
 import { Spinner } from "@/components/ui/Spinner";
 import { listProblems, type ProblemPage, type ProblemSort } from "../lib/problemApi";
+import { challengeDifficulties } from "../lib/difficulty";
 
 const challengeFilters: ChallengeFilter[] = [
   "All",
@@ -28,6 +29,7 @@ export default function ChallengeTable() {
   const titleId = useId();
   const resultsId = useId();
   const [selectedTag, setFilter] = useState<ChallengeFilter>("All");
+  const [difficulty, setDifficulty] = useState<ChallengeDifficulty>();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<ProblemSort | null>(null);
@@ -58,15 +60,33 @@ export default function ChallengeTable() {
       >
         Challenge library
       </h2>
-      <Input
-        type="search"
-        label="Search challenges"
-        placeholder="Search by title"
-        value={searchInput}
-        onChange={(event) => setSearchInput(event.target.value)}
-        aria-controls={resultsId}
-        wrapperClassName="mb-4 max-w-md"
-      />
+      <div className="mb-4 grid items-end gap-inline sm:grid-cols-[minmax(0,28rem)_auto]">
+        <Input
+          type="search"
+          label="Search challenges"
+          placeholder="Search by title"
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          aria-controls={resultsId}
+        />
+        <label className="grid gap-2 text-xs font-semibold uppercase tracking-ui text-muted-foreground sm:justify-self-start">
+          Filter by difficulty
+          <select
+            value={difficulty ?? ""}
+            onChange={(event) => {
+              const selected = event.target.value;
+              setDifficulty(challengeDifficulties.find((option) => option === selected));
+            }}
+            aria-controls={resultsId}
+            className="rounded-ui border border-input bg-card px-control-x py-control-y text-sm font-normal normal-case tracking-normal text-foreground"
+          >
+            <option value="">All difficulties</option>
+            {challengeDifficulties.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       <CardHeader className="flex flex-row flex-wrap items-center justify-start gap-inline space-y-0 border-b border-border pb-4">
         {challengeFilters.map((tag) => (
           <Button
@@ -108,10 +128,14 @@ export default function ChallengeTable() {
         </div>
         <ChallengeResults
           selectedTag={selectedTag}
+          difficulty={difficulty}
           search={search}
           sort={sort}
           searchPending={searchPending}
-          onClearFilter={() => setFilter("All")}
+          onClearFilter={() => {
+            setFilter("All");
+            setDifficulty(undefined);
+          }}
         />
       </CardContent>
     </Card>
@@ -145,20 +169,22 @@ function SortButton({
 
 function ChallengeResults({
   selectedTag,
+  difficulty,
   search,
   sort,
   searchPending,
   onClearFilter,
 }: {
   selectedTag: ChallengeFilter;
+  difficulty?: ChallengeDifficulty;
   search: string;
   sort: ProblemSort | null;
   searchPending: boolean;
   onClearFilter: () => void;
 }) {
   const firstRequest = useMemo(
-    () => ({ selectedTag, search, sort, page: 1, limit: 5 }),
-    [selectedTag, search, sort],
+    () => ({ selectedTag, difficulty, search, sort, page: 1, limit: 5 }),
+    [selectedTag, difficulty, search, sort],
   );
   const [nextRequest, setNextRequest] = useState<{
     query: typeof firstRequest;
@@ -177,6 +203,7 @@ function ChallengeResults({
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const results = displayed?.results;
   const displayedTag = displayed?.query.selectedTag ?? selectedTag;
+  const displayedDifficulty = displayed?.query.difficulty;
   const displayedSearch = displayed?.query.search ?? search;
   const status = settled?.request !== request
     ? "loading"
@@ -193,6 +220,7 @@ function ChallengeResults({
       page: request.page,
       limit: request.limit,
       tag,
+      difficulty: request.difficulty,
       search: request.search,
       sort: request.sort,
     }, controller.signal)
@@ -248,7 +276,7 @@ function ChallengeResults({
         >
           {updating ? "Updating challenges…" : (
             <>
-              Showing {results.items.length} of {results.total} challenges
+              Showing {results.items.length} of {results.total}{displayedDifficulty && ` ${displayedDifficulty.toLowerCase()}`} challenges
               {displayedTag !== "All" && ` in ${displayedTag}`}
             </>
           )}
@@ -274,9 +302,9 @@ function ChallengeResults({
                 ? "No challenges found."
                 : `No challenges found for ${displayedTag}.`}
             </p>
-            {displayedTag !== "All" && !updating && selectedTag !== "All" && (
+            {!updating && (selectedTag !== "All" || difficulty) && (
               <Button variant="outline" onClick={onClearFilter}>
-                Show all challenges
+                Clear filters
               </Button>
             )}
           </div>

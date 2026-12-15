@@ -62,16 +62,34 @@ export function RoomInvitePanel({ roomId, members, disabled }: RoomInvitePanelPr
         })));
         setFriendsStatus("ready");
       } catch {
-        if (!signal.aborted) setFriendsStatus("error");
+        if (!signal.aborted) {
+          setFriendsStatus((status) => status === "ready" ? status : "error");
+        }
+      } finally {
+        if (request === controller) request = undefined;
       }
     }
 
+    function onNotification({ type }: { type: string }) {
+      if (type === "friend_accepted") void loadFriends();
+    }
+
+    function refreshWhenVisible() {
+      if (!document.hidden && !request) void loadFriends();
+    }
+
     socket.on("friend:presence", onPresence);
+    socket.on("notification:new", onNotification);
     socket.on("connect", loadFriends);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const refreshTimer = window.setInterval(refreshWhenVisible, 10_000);
     void loadFriends();
     return () => {
+      window.clearInterval(refreshTimer);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
       request?.abort();
       socket.off("friend:presence", onPresence);
+      socket.off("notification:new", onNotification);
       socket.off("connect", loadFriends);
     };
   }, []);

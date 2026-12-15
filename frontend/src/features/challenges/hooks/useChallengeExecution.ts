@@ -25,50 +25,77 @@ function waitForVerdict(id: number, signal: AbortSignal): Promise<SubmissionVerd
   const socket = getSocket();
 
   return new Promise<SubmissionVerdict>((resolve, reject) => {
+    const request = new AbortController();
     let settled = false;
+    let checking = false;
+    let polling = !socket.connected;
+    let pollTimer: number | undefined;
 
-    const finish = (action: () => void) => {
-      if (settled) return;
+    function finish() {
       settled = true;
       socket.off("submission:updated", onUpdate);
+      socket.off("disconnect", onDisconnect);
       signal.removeEventListener("abort", onAbort);
-      window.clearTimeout(timer);
-      action();
-    };
+      window.clearTimeout(deadline);
+      window.clearTimeout(pollTimer);
+      request.abort();
+    }
 
-    const onUpdate = (data: SubmissionVerdict) => {
-      if (data.id === id && data.status !== "pending") {
-        finish(() => resolve(data));
+    function onUpdate(data: SubmissionVerdict) {
+      if (settled || data.id !== id || data.status === "pending") return;
+      finish();
+      resolve(data);
+    }
+
+    function onAbort() {
+      finish();
+      reject(signal.reason);
+    }
+
+    async function checkVerdict() {
+      if (settled || checking) return;
+      checking = true;
+      try {
+        onUpdate(await fetchVerdict(id, request.signal));
+      } catch (error) {
+        if (settled) return;
+        // A dropped network connection can also interrupt the HTTP request.
+        if (!polling || !(error instanceof TypeError)) {
+          finish();
+          reject(error);
+        }
+      } finally {
+        checking = false;
+        if (polling && !settled) {
+          pollTimer = window.setTimeout(checkVerdict, 1_000);
+        }
       }
-    };
+    }
 
-    const onAbort = () => {
-      finish(() => reject(new DOMException("Aborted", "AbortError")));
-    };
+    function onDisconnect() {
+      polling = true;
+      socket.off("submission:updated", onUpdate);
+      socket.off("disconnect", onDisconnect);
+      void checkVerdict();
+    }
 
-    const timer = window.setTimeout(() => {
-      finish(() => reject(new DOMException("Timed out", "TimeoutError")));
+    const deadline = window.setTimeout(() => {
+      finish();
+      reject(new DOMException("Timed out", "TimeoutError"));
     }, 120_000);
 
-    socket.on("submission:updated", onUpdate);
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+
     signal.addEventListener("abort", onAbort);
-
-    fetchVerdict(id, signal)
-      .then(onUpdate)
-      .catch((error) => finish(() => reject(error)));
+    if (!polling) {
+      socket.on("submission:updated", onUpdate);
+      socket.on("disconnect", onDisconnect);
+    }
+    void checkVerdict();
   });
-}
-
-async function pollVerdict(id: number, signal: AbortSignal): Promise<SubmissionVerdict> {
-  const pollSignal = AbortSignal.any([signal, AbortSignal.timeout(120_000)]);
-  let verdict: SubmissionVerdict;
-
-  do {
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 1_000));
-    pollSignal.throwIfAborted();
-    verdict = await fetchVerdict(id, pollSignal);
-  } while (verdict.status === "pending");
-  return verdict;
 }
 
 type ChallengeExecutionOptions = {
@@ -254,9 +281,7 @@ export function useChallengeExecution({
       if (controller.signal.aborted) return;
       if (verdict.status === "pending") {
         setRunOutput(`Submission #${submissionId}: Judging…`);
-        verdict = getSocket().connected
-          ? await waitForVerdict(submissionId, controller.signal)
-          : await pollVerdict(submissionId, controller.signal);
+        verdict = await waitForVerdict(submissionId, controller.signal);
       }
       if (!controller.signal.aborted) {
         const status = verdict.status.replaceAll("_", " ");
