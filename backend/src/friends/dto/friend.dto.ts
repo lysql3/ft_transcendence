@@ -1,10 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+class FriendProfileDto {
+  @ApiProperty({ example: 1200 }) xp: number;
+}
+
 export class FriendUserDto {
   @ApiProperty({ example: 'clx9a3...' }) id: string;
   @ApiProperty({ example: 'alice_42' }) username: string;
   @ApiProperty({ required: false, nullable: true }) image: string | null;
-  @ApiProperty({ example: 1200 }) elo: number;
+  @ApiProperty({ type: () => FriendProfileDto, nullable: true }) profile: FriendProfileDto | null;
 }
 
 export class FriendshipDto {

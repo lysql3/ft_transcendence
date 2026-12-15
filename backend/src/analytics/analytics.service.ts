@@ -58,7 +58,7 @@ export class AnalyticsService {
     // ------------------------
     const profile = await this.prisma.userProfile.findUnique({
       where: { userId },
-      select: { elo: true },
+      select: { xp: true },
     });
 
     if (!profile) {
@@ -66,7 +66,7 @@ export class AnalyticsService {
     }
 
     const higherRankedPlayers = await this.prisma.userProfile.count({
-      where: { elo: { gt: profile.elo } },
+      where: { xp: { gt: profile.xp } },
     });
 
     const rank = higherRankedPlayers + 1;
@@ -113,7 +113,7 @@ export class AnalyticsService {
     }));
 
     // ------------------------
-    const totalXp = solvedProblemIds.length * 100;
+    const totalXp = profile.xp;
     const xpToNextLevel = 500;
     const level = Math.floor(totalXp / xpToNextLevel) + 1;
     const xp = totalXp % xpToNextLevel;
