@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, type CSSProperties } from "react";
+import { authClient } from "@/features/auth/lib/authClient";
 import { Card } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
 import { ResizeHandle } from "@/components/ui/ResizeHandle";
@@ -14,7 +15,11 @@ type ChallengeWorkspaceProps = {
 };
 
 export default function ChallengeWorkspace({ challenge, roomId }: ChallengeWorkspaceProps) {
+  const { data: session } = authClient.useSession();
   const [descriptionWidth, setDescriptionWidth] = useState(50);
+
+  if (!session) return <Spinner label="Loading editor session" />;
+  const draftKey = `codearena:draft:${encodeURIComponent(session.user.id)}:${challenge.id}:${roomId ?? "practice"}`;
 
   function getDescriptionPixelsPerUnit(handle: HTMLButtonElement) {
     const container = handle.parentElement;
@@ -63,7 +68,12 @@ export default function ChallengeWorkspace({ challenge, roomId }: ChallengeWorks
           </Card>
         }
       >
-        <ChallengeEditor key={challenge.id} challenge={challenge} roomId={roomId} />
+        <ChallengeEditor
+          key={draftKey}
+          draftKey={draftKey}
+          challenge={challenge}
+          roomId={roomId}
+        />
       </Suspense>
     </Card>
   );
