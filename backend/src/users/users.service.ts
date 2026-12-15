@@ -11,7 +11,7 @@ const publicUserSelect = {
   username: true,
   image: true,
   createdAt: true,
-  profile: { select: { bio: true, elo: true } },
+  profile: { select: { bio: true, xp: true } },
   _count: {
     select: {
       roomMemberships: true,
@@ -111,11 +111,11 @@ export class UsersService {
     const [items, total] = await this.prisma.$transaction([
       this.prisma.userProfile.findMany({
         where: { user: { username: { not: null } } },
-        orderBy: [{ elo: 'desc' }, { userId: 'asc' }],
+        orderBy: [{ xp: 'desc' }, { userId: 'asc' }],
         skip: (page - 1) * limit,
         take: limit,
         select: {
-          elo: true,
+          xp: true,
           user: { select: { id: true, username: true, image: true } },
         },
       }),
@@ -127,7 +127,7 @@ export class UsersService {
     return {
       items: items.map((p, i) => ({
         rank: (page - 1) * limit + i + 1,
-        elo: p.elo,
+        xp: p.xp,
         ...p.user,
       })),
       total,
