@@ -5,7 +5,7 @@ import type { ProfileStats } from "../types/profile";
 type ProfileDetails = {
   userId: string;
   bio: string | null;
-  elo: number;
+  xp: number;
 };
 
 type ProfileResponse<T> = { key: string; data: T; error?: never } |
@@ -52,5 +52,6 @@ export function useProfileData(userId: string | undefined) {
   const details = useProfileRequest<ProfileDetails>("/api/users/me/profile", userId)?.data;
   const stats = useProfileRequest<ProfileStats>("/api/analytics/me", userId)?.data;
 
-  return { details: details?.userId === userId ? details : undefined, stats };
+  const profile = details?.userId === userId ? details : undefined;
+  return { details: profile, stats, totalXp: profile?.xp ?? stats?.totalXp };
 }

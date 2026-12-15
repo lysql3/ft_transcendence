@@ -14,7 +14,7 @@ export default function LeaderboardPage() {
             </h1>
           </div>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Global player rankings by Elo rating.
+            Global player rankings by total XP.
           </p>
         </header>
 

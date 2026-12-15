@@ -83,41 +83,27 @@ function PlayerIdentityCard({ name, email, bio, online, friendAction }: PlayerId
   );
 }
 
-function RankCard({ elo, rank }: { elo?: number; rank?: number }) {
-
+function RankCard({ rank }: { rank: number }) {
   return (
     <Card
       variant="flat"
       padding="none"
-      className="flex min-h-32 min-w-0 flex-wrap items-center justify-center gap-gutter text-center"
+      className="flex min-h-32 min-w-0 flex-col items-center justify-center gap-2 text-center"
     >
-      <div className="flex flex-col items-center gap-2">
-        <h2 className="text-lg font-medium uppercase tracking-ui text-muted-foreground">
-          Elo
-        </h2>
+      <h2 className="text-lg font-medium uppercase tracking-ui text-muted-foreground">
+        Global rank
+      </h2>
+      <div className="flex items-center gap-2">
         <p className="text-3xl font-medium leading-none tracking-ui text-accent tabular-nums sm:text-4xl">
-          {elo === undefined ? "—" : numberFormat.format(elo)}
+          #{numberFormat.format(rank)}
         </p>
+        <Award aria-hidden="true" className="size-8 text-accent" />
       </div>
-      {rank !== undefined && (
-        <div className="flex flex-col items-center gap-2">
-          <h2 className="text-lg font-medium uppercase tracking-ui text-muted-foreground">
-            Global rank
-          </h2>
-          <div className="flex items-center gap-2">
-            <p className="text-3xl font-medium leading-none tracking-ui text-accent tabular-nums sm:text-4xl">
-              #{numberFormat.format(Math.max(1, Math.floor(rank)))}
-            </p>
-            <Award aria-hidden="true" className="size-8 text-accent" />
-          </div>
-        </div>
-      )}
     </Card>
   );
 }
 
 type ProfileHeaderProps = AvatarCardProps & PlayerIdentityCardProps & {
-  elo?: number;
   rank?: number;
 };
 
@@ -130,7 +116,6 @@ export function ProfileHeader({
   bio,
   online,
   friendAction,
-  elo,
   rank,
 }: ProfileHeaderProps) {
   return (
@@ -139,7 +124,10 @@ export function ProfileHeader({
         <p className="text-xs tracking-ui text-muted-foreground">PLAYER PROFILE</p>
       </CardHeader>
 
-      <div className="flex flex-col gap-stack lg:grid lg:grid-cols-3 lg:gap-gutter">
+      <div className={cn(
+        "flex flex-col gap-stack lg:grid lg:gap-gutter",
+        rank === undefined ? "lg:grid-cols-2" : "lg:grid-cols-3",
+      )}>
         <AvatarCard
           name={name}
           avatarUrl={avatarUrl}
@@ -147,7 +135,7 @@ export function ProfileHeader({
           level={level}
         />
         <PlayerIdentityCard name={name} email={email} bio={bio} online={online} friendAction={friendAction} />
-        <RankCard elo={elo} rank={rank} />
+        {rank !== undefined && <RankCard rank={rank} />}
       </div>
     </Card>
   );

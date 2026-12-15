@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { numberFormat } from "@/features/profile/lib/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { getIdenticonUrl } from "@/lib/identicon";
 import type { LeaderboardEntry } from "../types/leaderboard";
@@ -22,7 +23,7 @@ export default function LeaderboardPlayerRow({ entry }: { entry: LeaderboardEntr
         </Link>
       </th>
       <td className="px-3 py-3 text-right font-semibold tabular-nums text-accent sm:px-gutter">
-        {entry.elo}
+        {entry.xp === undefined ? "—" : numberFormat.format(entry.xp)}
       </td>
     </tr>
   );

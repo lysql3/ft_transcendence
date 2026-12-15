@@ -29,7 +29,7 @@ type PublicProfile = {
   id: string;
   username: string;
   image: string | null;
-  profile: { bio: string | null; elo: number } | null;
+  profile: { bio: string | null; xp: number } | null;
   _count: { wonRooms: number };
 };
 
@@ -42,7 +42,7 @@ export default function ProfilePage() {
   const user = username ? publicUser : session?.user;
   const { relationship, isSending, sendError, requestFriend, refresh } =
     useProfileFriendship(publicUser?.id, session?.user.id);
-  const { details, stats = emptyStats } = useProfileData(username ? undefined : user?.id);
+  const { details, stats = emptyStats, totalXp } = useProfileData(username ? undefined : user?.id);
   const bio = username ? publicUser?.profile?.bio : details?.bio;
   const showBio = Boolean(publicUser || details);
 
@@ -90,8 +90,7 @@ export default function ProfilePage() {
             fallbackAvatarUrl={getIdenticonUrl(user?.username, user?.id)}
             bio={showBio ? bio?.trim() || "No bio yet." : ""}
             level={username ? undefined : stats.level}
-            elo={username ? publicUser?.profile?.elo : details?.elo}
-            rank={username ? undefined : stats.rank}
+            rank={username ? undefined : stats.rank || undefined}
           />
         )}
         {!username && (
@@ -102,10 +101,14 @@ export default function ProfilePage() {
               value={stats.xp}
               max={stats.xpToNextLevel}
             />
-            <ProfileStatsGrid stats={stats} />
+            <ProfileStatsGrid stats={{ ...stats, totalXp }} />
           </>
         )}
-        {publicUser && <ProfileStatsGrid stats={{ wins: publicUser._count.wonRooms }} />}
+        {publicUser && (
+          <ProfileStatsGrid
+            stats={{ totalXp: publicUser.profile?.xp, wins: publicUser._count.wonRooms }}
+          />
+        )}
         {!username && <MatchHistoryCard matches={sampleMatchHistory} />}
       </main>
     </ThemedBackground>

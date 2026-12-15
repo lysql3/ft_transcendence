@@ -8,7 +8,7 @@ type PlayerSummaryCardProps = {
   name: string;
   avatarUrl?: string | null;
   fallbackAvatarUrl: string;
-  elo: number | undefined;
+  totalXp: number | undefined;
   rank: number;
   level: number;
   xp: number;
@@ -19,7 +19,7 @@ export function PlayerSummaryCard({
   name,
   avatarUrl,
   fallbackAvatarUrl,
-  elo,
+  totalXp,
   rank,
   level,
   xp,
@@ -71,10 +71,10 @@ export function PlayerSummaryCard({
 
       <div className="flex flex-col gap-2">
         <p className="text-xs font-semibold uppercase tracking-ui text-muted-foreground">
-          Elo
+          Total XP
         </p>
         <p className="text-lg font-medium tracking-ui text-accent tabular-nums">
-          {elo === undefined ? "—" : numberFormat.format(elo)}
+          {totalXp === undefined ? "—" : numberFormat.format(totalXp)}
         </p>
       </div>
 

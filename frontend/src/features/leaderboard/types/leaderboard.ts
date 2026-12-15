@@ -3,5 +3,5 @@ export type LeaderboardEntry = {
   username: string;
   image: string | null;
   rank: number;
-  elo: number;
+  xp: number;
 };
