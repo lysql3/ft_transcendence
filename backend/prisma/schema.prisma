@@ -73,10 +73,10 @@ model User {
 }
 
 model UserProfile {
-  userId String  @id
-  bio    String? @db.VarChar(280)
-  elo    Int     @default(1000)
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  String  @id
+  bio     String? @db.VarChar(280)
+  xp      Int     @default(0) @map("elo")
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_profile")
 }

@@ -97,7 +97,7 @@ async function createUser(tx: Prisma.TransactionClient, user: SeedUser) {
     },
   });
   await tx.userProfile.create({
-    data: { userId: id, elo: user.password ? undefined : randomInt(800, 1801) },
+    data: { userId: id, xp: user.password ? undefined : randomInt(800, 1801) },
   });
 
   return id;

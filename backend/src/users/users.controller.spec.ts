@@ -21,7 +21,7 @@ describe('UsersController', () => {
   });
 
   it('returns the authenticated user with its profile', async () => {
-    const user = { ...session.user, profile: { bio: 'Hello', elo: 1200 } };
+    const user = { ...session.user, profile: { bio: 'Hello', xp: 1200 } };
     getMe.mockResolvedValue(user);
 
     await expect(controller.getMe(session)).resolves.toEqual(user);
@@ -42,7 +42,7 @@ describe('UsersController', () => {
   });
 
   it('returns the authenticated user profile', async () => {
-    const profile = { bio: 'Hello', elo: 1200 };
+    const profile = { bio: 'Hello', xp: 1200 };
     getMyProfile.mockResolvedValue(profile);
 
     await expect(controller.getMyProfile(session)).resolves.toEqual(profile);
