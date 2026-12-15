@@ -9,6 +9,8 @@ type MatchResult = {
   winnerId: string | null;
 };
 
+const RESULT_POLL_INTERVAL_MS = 5_000;
+
 export function useRoomMatch(roomId: string | undefined) {
   const [match, setMatch] = useState<{
     id: number;
@@ -22,6 +24,7 @@ export function useRoomMatch(roomId: string | undefined) {
   const [error, setError] = useState("");
   const activeRoomId = match?.id;
   const activeRoomCode = match?.code;
+  const hasResult = result !== null && result.roomId === activeRoomId;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -84,20 +87,31 @@ export function useRoomMatch(roomId: string | undefined) {
   }, [roomId]);
 
   useEffect(() => {
-    if (activeRoomId == null || !activeRoomCode) return;
+    if (activeRoomId == null || !activeRoomCode || hasResult) return;
 
     const socket = getSocket();
     const controller = new AbortController();
     const { signal } = controller;
     const roomUrl = `/api/room/${encodeURIComponent(activeRoomCode)}`;
+    let pollTimer: number | undefined;
+    let checking = false;
+    let checkAfterSubscribe = false;
+
+    function stopPolling() {
+      window.clearInterval(pollTimer);
+      pollTimer = undefined;
+    }
 
     function handleFinished(event: MatchResult) {
       if (!signal.aborted && event.roomId === activeRoomId) {
+        stopPolling();
         setResult(event);
       }
     }
 
     async function checkResult() {
+      if (signal.aborted || checking) return;
+      checking = true;
       try {
         const response = await fetch(roomUrl, {
           credentials: "include",
@@ -113,33 +127,63 @@ export function useRoomMatch(roomId: string | undefined) {
           handleFinished({ roomId: room.id, winnerId: room.winnerId });
         }
       } catch {
-        // The socket can still deliver the result if the lookup fails.
+        // A later poll or socket event can still deliver the result.
+      } finally {
+        checking = false;
+        if (checkAfterSubscribe) {
+          checkAfterSubscribe = false;
+          void checkResult();
+        }
       }
     }
 
+    function startPolling() {
+      if (pollTimer === undefined) {
+        pollTimer = window.setInterval(checkResult, RESULT_POLL_INTERVAL_MS);
+      }
+    }
+
+    function onDisconnect() {
+      startPolling();
+      void checkResult();
+    }
+
     function subscribe() {
-      socket.timeout(5_000).emit("room:subscribe", { roomId: activeRoomId }, () => {
-        if (!signal.aborted) void checkResult();
+      startPolling();
+      socket.timeout(5_000).emit("room:subscribe", { roomId: activeRoomId }, (
+        error: Error | null,
+        acknowledgement?: { ok: boolean },
+      ) => {
+        if (signal.aborted) return;
+        if (!error && acknowledgement?.ok && socket.connected) stopPolling();
+        if (checking) {
+          checkAfterSubscribe = true;
+        } else {
+          void checkResult();
+        }
       });
     }
 
     socket.on("room:finished", handleFinished);
     socket.on("connect", subscribe);
+    socket.on("disconnect", onDisconnect);
     if (socket.connected) {
       subscribe();
     } else {
-      void checkResult();
+      onDisconnect();
     }
 
     return () => {
       controller.abort();
+      stopPolling();
       socket.off("room:finished", handleFinished);
       socket.off("connect", subscribe);
+      socket.off("disconnect", onDisconnect);
       if (socket.connected) {
         socket.emit("room:unsubscribe", { roomId: activeRoomId });
       }
     };
-  }, [activeRoomId, activeRoomCode]);
+  }, [activeRoomId, activeRoomCode, hasResult]);
 
   return { match, result, error, setResult };
 }
