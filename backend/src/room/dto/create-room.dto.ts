@@ -7,14 +7,14 @@ export class CreateRoomDto {
 	@IsIn(['public', 'private'])
 	visibility: 'public' | 'private';
 
-	@ApiPropertyOptional({ example: 1, description: 'Omit to draw a random problem' })
+	@ApiPropertyOptional({ type: 'integer', minimum: 1, example: 1, description: 'Omit to draw a random problem' })
 	@IsOptional()
 	@Type(() => Number)
 	@IsInt()
 	@Min(1)
 	problemId?: number;
 
-	@ApiPropertyOptional({ minimum: 2, maximum: 8, default: 8 })
+	@ApiPropertyOptional({ type: 'integer', minimum: 2, maximum: 8, default: 8 })
 	@IsOptional()
 	@Type(() => Number)
 	@IsInt()
@@ -23,6 +23,7 @@ export class CreateRoomDto {
 	maxPlayers?: number;
 
 	@ApiPropertyOptional({
+		type: 'integer',
 		description: 'Countdown in seconds',
 		minimum: 60,
 		maximum: 7200,

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import * as path from 'node:path';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { openAPI } from 'better-auth/plugins/open-api';
 import { username } from 'better-auth/plugins/username';
 import { githubWithDevSeedLink } from './auth/dev-seed-github.js';
 import { emailTwoFactor } from './auth/email-two-factor.js';
@@ -99,6 +100,7 @@ export const createAuth = (prisma: PrismaClient) => {
     secret: betterAuthSecret,
     baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
     trustedOrigins: [frontendUrl],
+    disabledPaths: ['/open-api/generate-schema', '/reference'],
 
     emailAndPassword: {
       enabled: true,
@@ -121,6 +123,7 @@ export const createAuth = (prisma: PrismaClient) => {
         maxUsernameLength: 20,
       }),
       ...(skipEmailTwoFactor ? [] : [emailTwoFactor(prisma, frontendUrl)]),
+      ...(process.env.NODE_ENV === 'production' ? [] : [openAPI({ disableDefaultReference: true })]),
     ],
   });
 };

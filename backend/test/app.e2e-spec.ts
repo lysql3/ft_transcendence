@@ -1,9 +1,11 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import type { OpenAPIObject } from '@nestjs/swagger';
 import { AuthService } from '@thallesp/nestjs-better-auth';
 import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
+import { setupSwagger } from './../src/swagger.js';
 
 type TestAuth = {
   api: {
@@ -60,6 +62,7 @@ describe('API access (e2e)', () => {
     app.getHttpAdapter().getInstance().set('trust proxy', 1);
     app.setGlobalPrefix('api');
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    await setupSwagger(app);
     await app.init();
   });
 
@@ -162,6 +165,38 @@ describe('API access (e2e)', () => {
     return request(app.getHttpServer())
       .get('/socket.io/?EIO=4&transport=polling').set('Origin', 'https://untrusted.example')
       .expect(403);
+  });
+
+  it('documents the application operations and their session requirements', async () => {
+    const { body } = await request(app.getHttpServer()).get('/api/docs-json').expect(200);
+    const document = body as OpenAPIObject;
+    expect(document.components?.securitySchemes?.['better-auth.session_token']).toMatchObject({
+      type: 'apiKey', in: 'cookie', name: 'better-auth.session_token',
+    });
+    expect(document.paths['/api/health'].get?.security).toBeUndefined();
+    expect(document.paths['/api/users/me'].get?.security).toEqual([{ 'better-auth.session_token': [] }]);
+    expect(document.paths['/api/users/me/avatar'].post?.requestBody).toHaveProperty('content.multipart/form-data');
+    for (const path of Object.values(document.paths)) {
+      for (const operation of [path.get, path.post, path.patch, path.delete, path.put]) {
+        if (!operation) continue;
+        expect(operation.summary).toBeTruthy();
+        expect(operation.tags?.length).toBeGreaterThan(0);
+        expect(Object.keys(operation.responses).some((status) => status.startsWith('2'))).toBe(true);
+      }
+    }
+  });
+
+  it('documents Better Auth and email verification in the same-origin explorer', async () => {
+    const { body } = await request(app.getHttpServer()).get('/api/docs-auth-json').expect(200);
+    const document = body as OpenAPIObject;
+    expect(document.servers).toEqual([{ url: '/api/auth' }]);
+    expect(document.paths['/sign-in/email'].post?.security).toEqual([]);
+    expect(document.paths['/sign-in/email'].post?.responses['200']).toHaveProperty('content.application/json.schema.anyOf');
+    expect(document.paths['/two-factor/verify-otp'].post?.security).toEqual([{ emailOtpChallenge: [] }]);
+    expect(document.paths['/two-factor/verify-otp'].post?.requestBody).toHaveProperty('required', true);
+    expect(document.paths['/update-user'].post?.security).toEqual([{ 'better-auth.session_token': [] }]);
+    await request(app.getHttpServer()).get('/api/auth/open-api/generate-schema').expect(404);
+    await request(app.getHttpServer()).get('/api/docs/swagger-ui-init.js').expect(200).expect(/Authentication API/);
   });
 
   afterAll(async () => {

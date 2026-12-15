@@ -4,7 +4,7 @@ The NestJS backend serves REST under `/api` and handles Socket.IO connections. I
 
 ## Request handling
 
-- The global validation pipe transforms DTO input, rejects unexpected properties, and passes validated data to feature services. Swagger is available at `/api/docs` outside production. [Bootstrap](src/main.ts)
+- The global validation pipe transforms DTO input, rejects unexpected properties, and passes validated data to feature services. Swagger is available at `/api/docs` outside production. [Swagger walkthrough](../README.md#inspect-the-api-in-swagger)
 - Better Auth requires a session by default. The health check, avatar images, public player profiles, leaderboard, and public match history are available to guests. Better Auth handles sign-in and verification through `/api/auth`. [Authentication API](AUTH_API.md)
 - Browser requests that modify data and browser Socket.IO handshakes must come from the configured `FRONTEND_URL`. Feature services also check ownership or membership using the session user ID. [HTTP origin guard](src/common/browser-origin.guard.ts) · [Events gateway](src/events/events.gateway.ts)
 - The application applies a per-user or per-IP throttle. The code runner uses a stricter limit. Health reports `{"db":"ok"}` after checking the database. [Throttle](src/common/user-throttler.guard.ts) · [Health service](src/health/health.service.ts)

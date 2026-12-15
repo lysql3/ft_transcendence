@@ -229,6 +229,16 @@ make host-backend
 
 For manual checks in one or more browsers, use the [browser testing checklist](BROWSER_TESTING.md).
 
+### Inspect the API in Swagger
+
+1. Start the dev stack. For example, run `make dev-mock` to use the mock judge.
+2. Open [Swagger UI](http://localhost:5173/api/docs). If you changed the dev port or hostname, open `/api/docs` on the same address you use for the app.
+3. Choose **Application API** or **Authentication API** in the definition menu. Expand a route to see its parameters, request body, and responses.
+4. Try **Application API** → **System** → `GET /api/health` → **Try it out** → **Execute**. The response should be `200` with `{"db":"ok"}`.
+5. For a protected route, sign in to the app in the same browser profile on the same address. Then try `GET /api/users/me` in Swagger. The browser sends your session cookie. A `401` means you should check that you're signed in and using the same hostname and port for both tabs.
+
+The OpenAPI JSON is at `/api/docs-json` for the application and `/api/docs-auth-json` for authentication. Swagger runs in development. The [Socket.IO events](backend/BACKEND_DOCS.md#socketio) are documented in the backend guide.
+
 ### 1. Local Testing
 
 ```bash

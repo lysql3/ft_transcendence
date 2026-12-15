@@ -27,6 +27,19 @@ const passwordPaths = new Set([
   '/sign-in/username',
   '/sign-up/email',
 ]);
+const successSchema = {
+  type: 'object' as const,
+  properties: { status: { type: 'boolean', example: true } },
+  required: ['status'],
+};
+const verifyCodeBody = {
+  required: true,
+  content: { 'application/json': { schema: {
+    type: 'object' as const,
+    required: ['code'],
+    properties: { code: { type: 'string', pattern: '^[0-9]{6}$', example: '012345' } },
+  } } },
+};
 
 type AuthContext = Parameters<typeof setSessionCookie>[0];
 
@@ -187,7 +200,21 @@ export function emailTwoFactor(prisma: PrismaClient, frontendUrl: string) {
     endpoints: {
       sendEmailTwoFactorOtp: createAuthEndpoint(
         '/two-factor/send-otp',
-        { method: 'POST' },
+        {
+          method: 'POST',
+          metadata: { openapi: {
+            operationId: 'sendEmailTwoFactorOtp',
+            tags: ['Email verification code'],
+            description: 'Send or resend a six-digit code for the pending sign-in. The browser sends the temporary challenge cookie.',
+            responses: {
+              '200': { description: 'Code sent', content: { 'application/json': { schema: successSchema } } },
+              '401': { description: 'The sign-in challenge is missing or expired' },
+              '409': { description: 'The sign-in challenge changed' },
+              '429': { description: 'Resend or verification attempt limit reached' },
+              '503': { description: 'Email delivery is unavailable' },
+            },
+          } },
+        },
         async (ctx) => {
           const challenge = await loadChallenge(ctx);
           const { id, state, where } = challenge;
@@ -259,7 +286,22 @@ export function emailTwoFactor(prisma: PrismaClient, frontendUrl: string) {
       ),
       verifyEmailTwoFactorOtp: createAuthEndpoint(
         '/two-factor/verify-otp',
-        { method: 'POST' },
+        {
+          method: 'POST',
+          metadata: { openapi: {
+            operationId: 'verifyEmailTwoFactorOtp',
+            tags: ['Email verification code'],
+            description: 'Verify the email code for the pending sign-in, then set the session cookie.',
+            requestBody: verifyCodeBody,
+            responses: {
+              '200': { description: 'Code verified and session cookie set', content: { 'application/json': { schema: successSchema } } },
+              '400': { description: 'The code is malformed or expired' },
+              '401': { description: 'The code is incorrect or the sign-in challenge is unavailable' },
+              '409': { description: 'The sign-in challenge changed' },
+              '429': { description: 'Verification attempt limit reached' },
+            },
+          } },
+        },
         async (ctx) => {
           const challenge = await loadChallenge(ctx);
           const { id, state, where } = challenge;
