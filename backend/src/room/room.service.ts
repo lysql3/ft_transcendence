@@ -23,7 +23,7 @@ const publicMemberSelect = {
 			id: true,
 			username: true,
 			image: true,
-			profile: { select: { elo: true } },
+			profile: { select: { xp: true } },
 		},
 	},
 } satisfies Prisma.RoomMemberSelect;

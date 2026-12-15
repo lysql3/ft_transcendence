@@ -5,7 +5,7 @@ describe('UsersService', () => {
   it('fetches a user with their profile and room counts', async () => {
     const user = {
       id: 'user-1',
-      profile: { bio: 'Hello', elo: 1200 },
+      profile: { bio: 'Hello', xp: 1200 },
       _count: { roomMemberships: 3, wonRooms: 1, submissions: 4 },
     };
     const findUnique = vi.fn().mockResolvedValue(user);
@@ -21,7 +21,7 @@ describe('UsersService', () => {
         username: true,
         image: true,
         createdAt: true,
-        profile: { select: { bio: true, elo: true } },
+        profile: { select: { bio: true, xp: true } },
         _count: {
           select: {
             roomMemberships: true,

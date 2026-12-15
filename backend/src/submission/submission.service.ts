@@ -140,12 +140,51 @@ export class SubmissionService {
 			verdictDetail = 'Internal error, please try again';
 		}
 
-		await this.prisma.submission.update({
-			where: { id: submissionId },
-			data: { status: final, verdictDetail },
-		});
+		// --------- Old ---------
+		// await this.prisma.submission.update({
+		// 	where: { id: submissionId },
+		// 	data: { status: final, verdictDetail },
+		// });
+
+		// this.notify(userId, { id: submissionId, status: final, verdictDetail });
+
+		// --------- New ---------
+		try {
+			await this.prisma.$transaction(
+				async (tx) => {
+					const previousSolve = await tx.submission.findFirst({
+						where: { userId, problemId, status: 'accepted' },
+						select: { id: true },
+					});
+
+					await tx.submission.update({
+						where: { id: submissionId },
+						data: { status: final, verdictDetail },
+					});
+
+					if (!previousSolve && final === 'accepted') {
+						await tx.userProfile.upsert({
+							where: { userId },
+							update: { xp: { increment: 100 } },
+							create: { userId, xp: 100 },
+						});
+					}
+				},
+				{ isolationLevel: 'Serializable' },
+			);
+		} catch (e) {
+			this.logger.error(`Saving submission ${submissionId} failed`, (e as Error).stack);
+			final = 'internal_error';
+			verdictDetail = 'Internal error, please try again';
+
+			await this.prisma.submission.update({
+				where: { id: submissionId },
+				data: { status: final, verdictDetail },
+			});
+		}
 
 		this.notify(userId, { id: submissionId, status: final, verdictDetail });
+		// --------- Done ---------
 
 		if (final === 'accepted' && roomId !== null) {
 			await this.finishRoomWithWinner(roomId, userId);

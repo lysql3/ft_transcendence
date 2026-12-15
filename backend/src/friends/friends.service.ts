@@ -14,7 +14,7 @@ const publicUser = {
   id: true,
   username: true,
   image: true,
-  profile: { select: { elo: true } },
+  profile: { select: { xp: true } },
 } satisfies Prisma.UserSelect;
 
 function acceptedFriendshipsWhere(userId: string): Prisma.FriendshipWhereInput {
