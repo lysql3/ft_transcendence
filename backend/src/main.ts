@@ -2,7 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module.js';
 import { Logger } from 'nestjs-pino';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { setupSwagger } from './swagger.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -24,17 +24,8 @@ async function bootstrap() {
     }),
   );
 
-	
   if (process.env.NODE_ENV !== 'production') {
-	  const config = new DocumentBuilder()
-	  .setTitle('ft_transcendence API')
-	  .setDescription('Backend REST API')
-	  .setVersion('1.0')
-	  .addCookieAuth('better-auth.session_token')
-	  .build();
-
-	  const document = SwaggerModule.createDocument(app, config);
-	  SwaggerModule.setup('api/docs', app, document);
+    await setupSwagger(app);
   }
   await app.listen(process.env.PORT ?? 3000, '0.0.0.0'); // 0.0.0.0 matters in Docker
 }

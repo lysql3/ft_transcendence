@@ -301,9 +301,12 @@ export class RoomService {
 		return !!member;
 	}
 
-	async findOneByCode(code: string) {
+	async findOneByCode(userId: string, code: string) {
 		const room = await this.prisma.room.findUnique({
-			where: { code },
+			where: {
+				code,
+				OR: [{ visibility: 'public' }, { members: { some: { userId } } }],
+			},
 			include: {
 				members: { select: publicMemberSelect, orderBy: { joinedAt: 'asc' } },
 				problem: { select: { id: true, title: true, slug: true, difficulty: true } },

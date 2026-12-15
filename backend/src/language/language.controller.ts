@@ -1,27 +1,29 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
-import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
+import { Controller, Get } from '@nestjs/common';
+import { ApiCookieAuth, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { LanguageService } from './language.service.js';
-import { CreateLanguageDto } from './dto/create-language.dto.js';
 
+@ApiTags('Languages')
+@ApiCookieAuth('better-auth.session_token')
+@ApiUnauthorizedResponse({ description: 'A valid session is required' })
 @Controller('language')
 export class LanguageController {
   constructor(private readonly languageService: LanguageService) {}
 
-  @AllowAnonymous()
+  @ApiOperation({ summary: 'List programming languages in alphabetical order' })
+  @ApiOkResponse({
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'name'],
+        properties: {
+          id: { type: 'integer', example: 2 },
+       },
+      },
+    },
+  })
   @Get()
   findAll() {
     return this.languageService.findAll();
-  }
-
-  @AllowAnonymous() // test only admin later
-  @Post()
-  create(@Body() dto: CreateLanguageDto) {
-    return this.languageService.create(dto);
-  }
-
-  @AllowAnonymous() // test only admin later
-  @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.languageService.remove(id);
   }
 }

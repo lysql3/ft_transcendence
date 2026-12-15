@@ -199,7 +199,7 @@ make down-prod
 
 - **Application (Nginx):** Visit `https://localhost:443` (or configured `FRONTEND_PROD_PORT`); accept the self-signed certificate warning
 - **API Endpoint:** Visit `https://localhost:443/api/health`
-- **Proxy check:** Visit `https://localhost:443/api/whoami` to inspect the trusted client IP, protocol, and secure flag
+- **Proxy check:** Sign in, then visit `https://localhost:443/api/whoami` to inspect the trusted client IP, protocol, and secure flag
 
 Set `PROD_PUBLIC_URL` in `.env` to the browser-facing HTTPS origin if you use a custom hostname or HTTPS port. For GitHub sign-in, open the OAuth app whose Client ID matches `GITHUB_CLIENT_ID` and add `https://localhost/api/auth/callback/github` under **Authorization callback URL**. For a custom origin, use that origin followed by `/api/auth/callback/github`. [GitHub OAuth app settings](https://github.com/settings/developers)
 
@@ -229,6 +229,16 @@ make host-backend
 
 For manual checks in one or more browsers, use the [browser testing checklist](BROWSER_TESTING.md).
 
+### Inspect the API in Swagger
+
+1. Start the dev stack. For example, run `make dev-mock` to use the mock judge.
+2. Open [Swagger UI](http://localhost:5173/api/docs). If you changed the dev port or hostname, open `/api/docs` on the same address you use for the app.
+3. Choose **Application API** or **Authentication API** in the definition menu. Expand a route to see its parameters, request body, and responses.
+4. Try **Application API** → **System** → `GET /api/health` → **Try it out** → **Execute**. The response should be `200` with `{"db":"ok"}`.
+5. For a protected route, sign in to the app in the same browser profile on the same address. Then try `GET /api/users/me` in Swagger. The browser sends your session cookie. A `401` means you should check that you're signed in and using the same hostname and port for both tabs.
+
+The OpenAPI JSON is at `/api/docs-json` for the application and `/api/docs-auth-json` for authentication. Swagger runs in development. The [Socket.IO events](backend/BACKEND_DOCS.md#socketio) are documented in the backend guide.
+
 ### 1. Local Testing
 
 ```bash
@@ -252,10 +262,7 @@ Once `make dev-d` is running:
 #### Backend Health & API:
 
 ```bash
-# Direct backend check
-curl -i http://localhost:3000/api
-# Output: HTTP/1.1 200 OK -> Hello World!
-
+# Direct backend health check
 curl -i http://localhost:3000/api/health
 # Output: HTTP/1.1 200 OK -> {"db":"ok"}
 ```
@@ -330,27 +337,7 @@ The Python mock lets you develop the Run and Submit flows using simulated Judge0
 make dev-mock
 ```
 
-Open `http://localhost:5173` to use the dev app. To verify mock mode through the API, send a JavaScript submission to the dev gateway. If you changed `FRONTEND_DEV_PORT` in `.env`, use that port in the URL.
-
-```bash
-curl --fail-with-body --silent --show-error http://localhost:5173/api/judge/test \
-  -H 'Content-Type: application/json' \
-  --data '{"sourceCode":"console.log(42);","languageId":63,"stdin":""}'
-```
-
-With the default settings, the backend returns this fixture.
-
-```json
-{
-  "status": "accepted",
-  "judgeStatusId": 3,
-  "stdout": "Mock output",
-  "stderr": null,
-  "compileOutput": null,
-  "time": "0.001",
-  "memory": 1024
-}
-```
+Open `http://localhost:5173` and sign in. If you changed `FRONTEND_DEV_PORT` in `.env`, use that port in the URL. Open **Even or Odd** in **Challenges** and paste the Python solution from the [browser testing checklist](BROWSER_TESTING.md#practice-challenges). With the default mock verdict, **Run code** passes the visible test when **Custom input** is blank, and **Submit** returns an accepted verdict.
 
 ### Simulate verdicts and output
 
@@ -365,7 +352,7 @@ make judge-mock-status JUDGE0_MOCK_STATUS=runtime_error
 make judge-mock-status JUDGE0_MOCK_STATUS=internal_error
 ```
 
-The new verdict applies to subsequent requests immediately. Repeat the Run or Submit action in the app or rerun the API command above. The mock keeps the live setting in memory and returns to its startup verdict after a restart.
+The new verdict applies to subsequent requests immediately. Repeat **Run code** or **Submit** in the app. The mock keeps the live setting in memory and returns to its startup verdict after a restart.
 
 Set the initial verdict and fallback stdout when starting the mock.
 

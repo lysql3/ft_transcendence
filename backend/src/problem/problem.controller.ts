@@ -1,59 +1,41 @@
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import {
-	Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query,
-} from '@nestjs/common';
-import { AllowAnonymous, OptionalAuth, Session } from '@thallesp/nestjs-better-auth';
+	ApiBadRequestResponse,
+	ApiCookieAuth,
+	ApiNotFoundResponse,
+	ApiOkResponse,
+	ApiOperation,
+	ApiParam,
+	ApiTags,
+	ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Session } from '@thallesp/nestjs-better-auth';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import { ProblemService } from './problem.service.js';
-import { CreateProblemDto, TestCaseFieldsDto } from './dto/create-problem.dto.js';
 import { ListProblemsQueryDto } from './dto/list-problems-query.dto.js';
-import { UpdateProblemFieldsDto } from './dto/update-problem.dto.js';
+import { ProblemDetailDto, ProblemPageDto } from './dto/problem-response.dto.js';
 
+@ApiTags('Problems')
+@ApiCookieAuth('better-auth.session_token')
+@ApiUnauthorizedResponse({ description: 'A valid session is required' })
 @Controller('problem')
 export class ProblemController {
 	constructor(private readonly problemService: ProblemService) {}
 
-	@OptionalAuth()
+	@ApiOperation({ summary: 'Browse problems and see which ones you have solved' })
+	@ApiOkResponse({ type: ProblemPageDto })
+	@ApiBadRequestResponse({ description: 'Invalid catalog filters or pagination' })
 	@Get()
-	findAll(@Query() query: ListProblemsQueryDto, @Session() session: UserSession | null) {
-		return this.problemService.findAll(query, session?.user.id);
+	findAll(@Query() query: ListProblemsQueryDto, @Session() session: UserSession) {
+		return this.problemService.findAll(query, session.user.id);
 	}
 
-	@OptionalAuth()
+	@ApiOperation({ summary: 'Read a problem description and its visible test cases' })
+	@ApiParam({ name: 'slug', type: String, example: 'even-or-odd' })
+	@ApiOkResponse({ type: ProblemDetailDto })
+	@ApiNotFoundResponse({ description: 'No problem has this slug' })
 	@Get(':slug')
 	findOne(@Param('slug') slug: string, @Session() session: UserSession | null) {
 		return this.problemService.findOneBySlug(slug, session?.user.id);
-	}
-
-	@AllowAnonymous() // test only
-	@Post()
-	createFromFields(@Body() dto: CreateProblemDto) {
-		return this.problemService.create(dto);
-	}
-
-	@AllowAnonymous() // test only
-	@Patch(':id')
-	update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateProblemFieldsDto) {
-		return this.problemService.update(id, dto);
-	}
-
-	@AllowAnonymous() // test only
-	@Delete(':id')
-	remove(@Param('id', ParseIntPipe) id: number) {
-		return this.problemService.remove(id);
-	}
-
-	@AllowAnonymous() // test only
-	@Post(':id/tests')
-	addTestCase(@Param('id', ParseIntPipe) id: number, @Body() dto: TestCaseFieldsDto) {
-		return this.problemService.addTestCase(id, dto);
-	}
-
-	@AllowAnonymous() // test only
-	@Delete(':id/tests/:testId')
-	removeTestCase(
-		@Param('id', ParseIntPipe) id: number,
-		@Param('testId', ParseIntPipe) testId: number,
-	) {
-		return this.problemService.removeTestCase(id, testId);
 	}
 }

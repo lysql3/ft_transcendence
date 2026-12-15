@@ -14,8 +14,7 @@ export class ChatService {
   }
 
   async getOrCreateWith(userId: string, otherUserId: string) {
-    const isFriend = await this.friends.areFriends(userId, otherUserId);
-    if (!isFriend) throw new ForbiddenException('You can only chat with your friends');
+    await this.assertFriends(userId, otherUserId);
 
     const key = this.pair(userId, otherUserId);
     return this.prisma.conversation.upsert({
@@ -37,11 +36,19 @@ export class ChatService {
 
   async send(senderId: string, conversationId: number, content: string) {
     const conv = await this.assertParticipant(senderId, conversationId);
+    const recipientId = conv.userLowId === senderId ? conv.userHighId : conv.userLowId;
+    await this.assertFriends(senderId, recipientId);
+
     const message = await this.prisma.message.create({
       data: { conversationId, senderId, content },
     });
-    const recipientId = conv.userLowId === senderId ? conv.userHighId : conv.userLowId;
     return { message, recipientId };
+  }
+
+  private async assertFriends(userId: string, otherUserId: string) {
+    if (!(await this.friends.areFriends(userId, otherUserId))) {
+      throw new ForbiddenException('You can only chat with your friends');
+    }
   }
 
   private async assertParticipant(userId: string, conversationId: number) {

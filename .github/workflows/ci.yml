@@ -38,6 +38,9 @@ jobs:
       - name: Run unit tests
         run: npm test
 
+      - name: Run API access tests
+        run: npm run test:e2e
+
       - name: Build backend
         run: npm run build
 
@@ -78,7 +81,7 @@ jobs:
         run: make init-env
 
       - name: Validate Dev Docker Compose configuration
-        run: docker compose --env-file .env -f docker-compose.base.yml -f docker-compose.dev.yml config
+        run: docker compose --env-file .env -f docker-compose.base.yml -f docker-compose.dev.yml config --quiet
 
       - name: Validate Prod Docker Compose configuration
-        run: docker compose --env-file .env -f docker-compose.base.yml -f docker-compose.prod.yml config
+        run: docker compose --env-file .env -f docker-compose.base.yml -f docker-compose.prod.yml config --quiet

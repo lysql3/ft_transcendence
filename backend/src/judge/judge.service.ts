@@ -130,15 +130,4 @@ export type JudgeStatus =
 								s.replace(/\r\n/g, '\n').split('\n').map((l) => l.trimEnd()).join('\n').trimEnd();
 								return normalize(actual ?? '') === normalize(expected);
 							}
-
-							async languages() {
-								let res: Response;
-								try {
-									res = await fetch(`${this.baseUrl}/languages`, { headers: this.headers() });
-								} catch {
-									throw new ServiceUnavailableException('Judge is unreachable');
-								}
-								if (!res.ok) throw new BadGatewayException(`Judge returned HTTP ${res.status}`);
-								return res.json();
-							}
 						}

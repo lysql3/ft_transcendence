@@ -4,8 +4,9 @@ The NestJS backend serves REST under `/api` and handles Socket.IO connections. I
 
 ## Request handling
 
-- The global validation pipe transforms DTO input, rejects unexpected properties, and passes validated data to feature services. Swagger is available at `/api/docs` outside production. [Bootstrap](src/main.ts)
-- Better Auth requires a session by default. Controllers can mark a public route with `@AllowAnonymous()` or accept a session when available with `@OptionalAuth()`. Read the user ID from the session and enforce resource ownership or membership in the feature service. [Authentication API](AUTH_API.md)
+- The global validation pipe transforms DTO input, rejects unexpected properties, and passes validated data to feature services. Swagger is available at `/api/docs` outside production. [Swagger walkthrough](../README.md#inspect-the-api-in-swagger)
+- Better Auth requires a session by default. The health check, avatar images, public player profiles, leaderboard, and public match history are available to guests. Better Auth handles sign-in and verification through `/api/auth`. [Authentication API](AUTH_API.md)
+- Browser requests that modify data and browser Socket.IO handshakes must come from the configured `FRONTEND_URL`. Feature services also check ownership or membership using the session user ID. [HTTP origin guard](src/common/browser-origin.guard.ts) · [Events gateway](src/events/events.gateway.ts)
 - The application applies a per-user or per-IP throttle. The code runner uses a stricter limit. Health reports `{"db":"ok"}` after checking the database. [Throttle](src/common/user-throttler.guard.ts) · [Health service](src/health/health.service.ts)
 
 ## Current APIs
@@ -14,11 +15,11 @@ The NestJS backend serves REST under `/api` and handles Socket.IO connections. I
 | --- | --- |
 | Users and profiles | Read and edit your own account or bio, upload an avatar, view another user by username, and read room history and the leaderboard. Uploaded avatars are served by a public image endpoint. [Users controller](src/users/users.controller.ts) · [Image API](IMAGE_API.md) |
 | Friends, chat, and notifications | List friends, send and accept requests, remove friends, open a conversation, fetch messages, and mark notifications read. Message sending uses Socket.IO. [Friends](src/friends/friends.controller.ts) · [Chat](src/chat/chat.controller.ts) · [Notifications](src/notifications/notifications.controller.ts) |
-| Problems and languages | Search, filter, sort, and paginate the problem catalog, open a problem by slug, and list supported languages. Catalog search can use the signed-in player's progress. [Problems](src/problem/problem.controller.ts) · [Languages](src/language/language.controller.ts) |
+| Problems and languages | Sign in to search, filter, sort, or paginate the problem catalog, open a problem by slug, and list supported languages. The catalog shows which problems the signed-in player has solved. [Problems](src/problem/problem.controller.ts) · [Languages](src/language/language.controller.ts) |
 | Practice execution and submissions | Run code with `POST /api/run`. Create a judged practice submission with `POST /api/submission` and fetch your own results. The submission service runs tests through Judge0, persists the verdict, and notifies the submitting user. [Run](src/run/run.controller.ts) · [Submissions](src/submission/submission.service.ts) |
 | Player analytics | Get your solved challenges, streak, rank, wins, recent rooms, and XP from `GET /api/analytics/me`. [Analytics](src/analytics/analytics.service.ts) |
 
-Before release, restrict the catalog and language mutation routes and the judge test route currently marked for testing. Startup seeding writes through Prisma before the API starts. [Problems](src/problem/problem.controller.ts) · [Languages](src/language/language.controller.ts) · [Judge](src/judge/judge.controller.ts) · [Problem seeder](prisma/seed-problems.ts)
+Startup seeding loads the problem catalog, test cases, and supported languages through Prisma before the API starts. [Seed entry point](prisma/seed.ts) · [Problem seeder](prisma/seed-problems.ts)
 
 ## Arena rooms for 2–8 players
 
@@ -28,7 +29,7 @@ All room endpoints require a session. Room creation accepts a capacity from 2 to
 | --- | --- |
 | `POST /api/room` | Create a public or private waiting room. |
 | `GET /api/room` | List public waiting rooms. |
-| `GET /api/room/:code` | Read a room by its join code. Any signed-in user with the code can currently read the roster. |
+| `GET /api/room/:code` | Read a room by its join code. Private room details are available to members. |
 | `POST /api/room/join` | Join a waiting room by code. The service checks active membership and capacity in a transaction. |
 | `POST /api/room/:id/invite` | Invite an accepted friend from a waiting room you belong to. Send `{ "friendId": "user-id" }`. Returns the invitation and sends a `room_invite` notification containing `payload.inviteId`. |
 | `POST /api/room/invites/:inviteId/accept` | Accept a pending invitation addressed to you. Send an empty body. Returns the joined room with its members. |
@@ -42,7 +43,7 @@ The lobby UI is in progress on `feat/front-rooms`. Host start, room-scoped judgi
 
 The gateway checks the Better Auth session cookie on connection and joins the socket to `user:<id>`. Private chat messages, notifications, and submission verdicts use that user channel. [Events gateway](src/events/events.gateway.ts) · [Realtime service](src/realtime/realtime.service.ts)
 
-- Clients send `chat:send` and receive `chat:message`. The chat UI reloads persisted history on reconnect. [Chat hook](../frontend/src/features/chat/hooks/useFriendChat.ts)
+- Clients send `chat:send` and receive `chat:message`. Sending requires a current friendship. Conversation history remains available to its participants and reloads on reconnect. [Chat service](src/chat/chat.service.ts) · [Chat hook](../frontend/src/features/chat/hooks/useFriendChat.ts)
 - `room:subscribe` accepts `{ roomId }`, checks membership, joins `room:<id>`, and acknowledges with `{ ok: true }`. `room:unsubscribe` accepts the same payload. The subscription acknowledgement carries no match snapshot. [Events gateway](src/events/events.gateway.ts)
 
 | Server event | Audience | Payload |

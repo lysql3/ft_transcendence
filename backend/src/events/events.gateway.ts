@@ -25,8 +25,14 @@ interface SocketData {
 	userId?: string;
 }
 
+const frontendOrigin = process.env.FRONTEND_URL ?? 'http://localhost:5173';
+
 @WebSocketGateway({
-	cors: { origin: process.env.FRONTEND_URL, credentials: true },
+	cors: { origin: frontendOrigin, credentials: true },
+	allowRequest: (request, callback) => {
+		const origin = request.headers.origin;
+		callback(null, origin === undefined || origin === frontendOrigin);
+	},
 })
 export class EventsGateway
 	implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
