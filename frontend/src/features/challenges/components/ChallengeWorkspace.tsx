@@ -17,6 +17,7 @@ type ChallengeWorkspaceProps = {
 export default function ChallengeWorkspace({ challenge, roomId }: ChallengeWorkspaceProps) {
   const { data: session } = authClient.useSession();
   const [descriptionWidth, setDescriptionWidth] = useState(50);
+  const [solvedDraftKey, setSolvedDraftKey] = useState<string>();
 
   if (!session) return <Spinner label="Loading editor session" />;
   const draftKey = `codearena:draft:${encodeURIComponent(session.user.id)}:${challenge.id}:${roomId ?? "practice"}`;
@@ -45,7 +46,10 @@ export default function ChallengeWorkspace({ challenge, roomId }: ChallengeWorks
         } as CSSProperties
       }
     >
-      <ChallengeProblemPanel challenge={challenge} />
+      <ChallengeProblemPanel challenge={{
+        ...challenge,
+        solved: solvedDraftKey === draftKey || challenge.solved,
+      }} />
       <ResizeHandle
         orientation="vertical"
         aria-label="Resize description and IDE panels"
@@ -73,6 +77,7 @@ export default function ChallengeWorkspace({ challenge, roomId }: ChallengeWorks
           draftKey={draftKey}
           challenge={challenge}
           roomId={roomId}
+          onSolved={() => setSolvedDraftKey(draftKey)}
         />
       </Suspense>
     </Card>

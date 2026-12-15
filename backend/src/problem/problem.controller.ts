@@ -18,10 +18,10 @@ export class ProblemController {
 		return this.problemService.findAll(query, session?.user.id);
 	}
 
-	@AllowAnonymous() // test only
+	@OptionalAuth()
 	@Get(':slug')
-	findOne(@Param('slug') slug: string) {
-		return this.problemService.findOneBySlug(slug);
+	findOne(@Param('slug') slug: string, @Session() session: UserSession | null) {
+		return this.problemService.findOneBySlug(slug, session?.user.id);
 	}
 
 	@AllowAnonymous() // test only

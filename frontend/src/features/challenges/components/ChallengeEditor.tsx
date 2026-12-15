@@ -17,9 +17,10 @@ type ChallengeEditorProps = {
   draftKey: string;
   challenge: Challenge;
   roomId?: number;
+  onSolved: () => void;
 };
 
-export default function ChallengeEditor({ draftKey, challenge, roomId }: ChallengeEditorProps) {
+export default function ChallengeEditor({ draftKey, challenge, roomId, onSolved }: ChallengeEditorProps) {
   const [languages, setLanguages] = useState<AvailableLanguage[]>([]);
   const [language, setLanguage] = useState<string>();
   const [languageError, setLanguageError] = useState("");
@@ -73,9 +74,9 @@ export default function ChallengeEditor({ draftKey, challenge, roomId }: Challen
 
   async function submitSolution() {
     const accepted = await handleSubmit();
-    if (accepted && roomId === undefined) {
-      setShowSolved(true);
-    }
+    if (!accepted) return;
+    onSolved();
+    if (roomId === undefined) setShowSolved(true);
   }
 
   useEffect(() => {
