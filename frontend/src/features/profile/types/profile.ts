@@ -1,14 +1,8 @@
-type Difficulty = "Easy" | "Medium" | "Hard" | "Very Hard";
-type MatchResult = "Win" | "Loss";
-
 export type ProfileMatch = {
   id: number;
-  puzzle: string;
-  /** ISO date, e.g. 2023-01-31 */
-  date: string;
-  difficulty: Difficulty;
-  result: MatchResult;
-  xpGained: number | null;
+  winnerId: string | null;
+  members: { user: { id: string; username: string } }[];
+  problem: { title: string; difficulty: string };
 };
 
 export type ProfileStats = {

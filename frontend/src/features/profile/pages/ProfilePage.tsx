@@ -10,7 +10,6 @@ import { ProfileHeader } from "../components/ProfileHeader";
 import { ProfileStatsGrid } from "../components/ProfileStatsGrid";
 import { useProfileData, useProfileRequest } from "../hooks/useProfileData";
 import { useProfileFriendship } from "../hooks/useProfileFriendship";
-import { sampleMatchHistory } from "../lib/sampleMatchHistory";
 import type { ProfileStats } from "../types/profile";
 import { ThemedBackground } from "@/components/ui/ThemedBackground";
 
@@ -109,7 +108,7 @@ export default function ProfilePage() {
             stats={{ totalXp: publicUser.profile?.xp, wins: publicUser._count.wonRooms }}
           />
         )}
-        {!username && <MatchHistoryCard matches={sampleMatchHistory} />}
+        {user && <MatchHistoryCard userId={user.id} username={username} />}
       </main>
     </ThemedBackground>
   );

@@ -1,37 +1,30 @@
-import { SquareCheck } from "lucide-react";
-import { Card, CardDescription, CardHeader } from "@/components/ui/Card";
+import { Card, CardHeader } from "@/components/ui/Card";
+import { Spinner } from "@/components/ui/Spinner";
+import { MatchResultCard } from "@/features/profile/components/MatchResultCard";
+import { useProfileRequest } from "@/features/profile/hooks/useProfileData";
+import type { ProfileMatch } from "@/features/profile/types/profile";
 
-const lastMatch = {
-  challenge: "Two Sum",
-  opponent: "bytefox",
-  xpGained: 120,
-};
+export function RecentResultCard({ userId }: { userId: string }) {
+  const history = useProfileRequest<ProfileMatch[]>("/api/users/me/matches", userId);
+  const lastMatch = history?.data?.[0];
+  const header = (
+    <CardHeader>
+      <h2 className="text-2xl font-bold uppercase leading-tight tracking-ui text-foreground">
+        Recent <span className="text-accent">result</span>
+      </h2>
+    </CardHeader>
+  );
 
-export function RecentResultCard() {
+  if (lastMatch) {
+    return <MatchResultCard match={lastMatch} userId={userId} header={header} />;
+  }
+
   return (
     <Card as="section" variant="gradient" className="min-w-0">
-      <CardHeader>
-        <h2 className="text-2xl font-bold uppercase leading-tight tracking-ui text-foreground">
-          Recent <span className="text-accent">result</span>
-        </h2>
-        <CardDescription>Last match · Sample data</CardDescription>
-      </CardHeader>
-
-      <div className="flex flex-wrap items-center justify-between gap-inline border-t border-border pt-4">
-        <div className="flex min-w-0 items-center gap-inline">
-          <SquareCheck aria-hidden="true" className="size-5 shrink-0 text-success" />
-          <div className="min-w-0">
-            <h3 className="break-words text-sm font-semibold text-foreground">
-              {lastMatch.challenge}
-            </h3>
-            <p className="text-xs text-muted-foreground">vs. {lastMatch.opponent}</p>
-          </div>
-        </div>
-        <div className="text-xs tracking-ui">
-          <p className="font-semibold uppercase text-success">Win</p>
-          <p className="text-muted-foreground tabular-nums">+{lastMatch.xpGained} XP</p>
-        </div>
-      </div>
+      {header}
+      {!history && <Spinner label="Loading last match" />}
+      {history?.error && <p role="alert" className="text-sm text-destructive">{history.error}</p>}
+      {history?.data && <p className="text-sm text-muted-foreground">No finished matches yet.</p>}
     </Card>
   );
 }

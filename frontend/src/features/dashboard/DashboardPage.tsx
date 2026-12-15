@@ -43,7 +43,7 @@ export default function DashboardPage() {
           </div>
           <div className="grid min-w-0 gap-stack">
             <ChallengePracticeCard />
-            <RecentResultCard />
+            {user && <RecentResultCard userId={user.id} />}
           </div>
         </div>
       </main>

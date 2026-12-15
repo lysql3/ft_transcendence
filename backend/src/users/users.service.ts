@@ -89,7 +89,7 @@ export class UsersService {
         startedAt: true,
         endsAt: true,
         createdAt: true,
-        problem: { select: { title: true, slug: true } },
+        problem: { select: { title: true, slug: true, difficulty: true } },
         creator: { select: { id: true, username: true } },
         members: {
           select: { user: { select: { id: true, username: true } } },
