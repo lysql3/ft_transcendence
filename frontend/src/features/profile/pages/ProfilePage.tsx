@@ -10,19 +10,7 @@ import { ProfileHeader } from "../components/ProfileHeader";
 import { ProfileStatsGrid } from "../components/ProfileStatsGrid";
 import { useProfileData, useProfileRequest } from "../hooks/useProfileData";
 import { useProfileFriendship } from "../hooks/useProfileFriendship";
-import type { ProfileStats } from "../types/profile";
 import { ThemedBackground } from "@/components/ui/ThemedBackground";
-
-const emptyStats: ProfileStats = {
-  level: 0,
-  xp: 0,
-  xpToNextLevel: 0,
-  rank: 0,
-  challengesSolved: 0,
-  totalXp: 0,
-  currentStreak: 0,
-  wins: 0,
-};
 
 type PublicProfile = {
   id: string;
@@ -41,7 +29,7 @@ export default function ProfilePage() {
   const user = username ? publicUser : session?.user;
   const { relationship, isSending, sendError, requestFriend, refresh } =
     useProfileFriendship(publicUser?.id, session?.user.id);
-  const { details, stats = emptyStats, totalXp } = useProfileData(username ? undefined : user?.id);
+  const { details, stats, statsError, totalXp } = useProfileData(session?.user.id, username);
   const bio = username ? publicUser?.profile?.bio : details?.bio;
   const showBio = Boolean(publicUser || details);
 
@@ -88,11 +76,13 @@ export default function ProfilePage() {
             avatarUrl={user?.image}
             fallbackAvatarUrl={getIdenticonUrl(user?.username, user?.id)}
             bio={showBio ? bio?.trim() || "No bio yet." : ""}
-            level={username ? undefined : stats.level}
-            rank={username ? undefined : stats.rank || undefined}
+            level={stats?.level}
+            rank={stats?.rank}
           />
         )}
-        {!username && (
+        {user && !stats && !statsError && <Spinner label="Loading player statistics" />}
+        {user && statsError && <p role="alert" className="text-sm text-destructive">{statsError}</p>}
+        {user && stats && (
           <>
             <hr className="border-border" />
             <LevelProgressCard
@@ -103,7 +93,7 @@ export default function ProfilePage() {
             <ProfileStatsGrid stats={{ ...stats, totalXp }} />
           </>
         )}
-        {publicUser && (
+        {publicUser && statsError && (
           <ProfileStatsGrid
             stats={{ totalXp: publicUser.profile?.xp, wins: publicUser._count.wonRooms }}
           />
