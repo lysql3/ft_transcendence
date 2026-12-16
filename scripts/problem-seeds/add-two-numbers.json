@@ -1,0 +1,22 @@
+{
+  "title": "Add Two Numbers",
+  "slug": "add-two-numbers",
+  "difficulty": "medium",
+  "tags": ["linked-list", "math", "recursion"],
+  "description": "## Input\n\nTwo non-negative integers, each stored as a list of digits in **reverse order** (least significant digit first):\n\n- Line 1: integer `n` (1 to 100), the number of digits of the first number\n- Line 2: `n` space-separated digits (each 0 to 9)\n- Line 3: integer `m` (1 to 100), the number of digits of the second number\n- Line 4: `m` space-separated digits (each 0 to 9)\n\nNeither number has leading zeros, except the number 0 itself (which is the single digit `0`).\n\n## Output\n\nAdd the two numbers and print the sum in the same format: its digits in reverse order, separated by single spaces.\n\n## Examples\n\n**Example 1**\n\nInput:\n```\n3\n2 4 3\n3\n5 6 4\n```\n\nOutput: `7 0 8`\n\n342 + 465 = 807.\n\n**Example 2**\n\nInput:\n```\n1\n0\n1\n0\n```\n\nOutput: `0`\n\n**Example 3**\n\nInput:\n```\n7\n9 9 9 9 9 9 9\n4\n9 9 9 9\n```\n\nOutput: `8 9 9 9 0 0 0 1`\n\n9999999 + 9999 = 10009998.",
+  "testCases": [
+    { "input": "3\n2 4 3\n3\n5 6 4\n", "expectedOutput": "7 0 8\n", "isHidden": false },
+    { "input": "1\n0\n1\n0\n", "expectedOutput": "0\n", "isHidden": false },
+    { "input": "7\n9 9 9 9 9 9 9\n4\n9 9 9 9\n", "expectedOutput": "8 9 9 9 0 0 0 1\n", "isHidden": false },
+    { "input": "1\n5\n1\n5\n", "expectedOutput": "0 1\n", "isHidden": true },
+    { "input": "1\n1\n1\n9\n", "expectedOutput": "0 1\n", "isHidden": true },
+    { "input": "2\n1 8\n1\n0\n", "expectedOutput": "1 8\n", "isHidden": true },
+    { "input": "1\n0\n2\n1 8\n", "expectedOutput": "1 8\n", "isHidden": true },
+    { "input": "3\n9 9 9\n1\n1\n", "expectedOutput": "0 0 0 1\n", "isHidden": true },
+    { "input": "1\n1\n3\n9 9 9\n", "expectedOutput": "0 0 0 1\n", "isHidden": true },
+    { "input": "2\n5 6\n2\n4 4\n", "expectedOutput": "9 0 1\n", "isHidden": true },
+    { "input": "3\n1 2 3\n3\n4 5 6\n", "expectedOutput": "5 7 9\n", "isHidden": true },
+    { "input": "4\n0 0 0 1\n4\n0 0 0 9\n", "expectedOutput": "0 0 0 0 1\n", "isHidden": true },
+    { "input": "100\n9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9 9\n1\n1\n", "expectedOutput": "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1\n", "isHidden": true }
+  ]
+}

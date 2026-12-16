@@ -1,0 +1,27 @@
+{
+  "title": "Longest Substring Without Repeating Characters",
+  "slug": "longest-substring-without-repeating-characters",
+  "difficulty": "medium",
+  "tags": ["hash-table", "string", "sliding-window"],
+  "description": "## Input\n\nA single line containing a string `s` of 0 to 50000 characters. It may contain English letters, digits, symbols and spaces. The line may be empty and may start or end with spaces, so read the whole line.\n\n## Output\n\nPrint the length of the longest substring of `s` that contains no repeated characters. Comparison is case-sensitive, and a space counts as a character.\n\nThe answer must be a **substring** (contiguous), not a subsequence.\n\n## Examples\n\n**Example 1**\n\nInput: `abcabcbb`\n\nOutput: `3`\n\nThe answer is `abc`. `bca` and `cab` also work.\n\n**Example 2**\n\nInput: `bbbbb`\n\nOutput: `1`\n\n**Example 3**\n\nInput: `pwwkew`\n\nOutput: `3`\n\nThe answer is `wke`. `pwke` is a subsequence, not a substring.",
+  "testCases": [
+    { "input": "abcabcbb\n", "expectedOutput": "3\n", "isHidden": false },
+    { "input": "bbbbb\n", "expectedOutput": "1\n", "isHidden": false },
+    { "input": "pwwkew\n", "expectedOutput": "3\n", "isHidden": false },
+    { "input": "\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": " \n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "a\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "au\n", "expectedOutput": "2\n", "isHidden": true },
+    { "input": "aab\n", "expectedOutput": "2\n", "isHidden": true },
+    { "input": "abcb\n", "expectedOutput": "3\n", "isHidden": true },
+    { "input": "abcdef\n", "expectedOutput": "6\n", "isHidden": true },
+    { "input": "dvdf\n", "expectedOutput": "3\n", "isHidden": true },
+    { "input": "abba\n", "expectedOutput": "2\n", "isHidden": true },
+    { "input": "tmmzuxt\n", "expectedOutput": "5\n", "isHidden": true },
+    { "input": "anviaj\n", "expectedOutput": "5\n", "isHidden": true },
+    { "input": "AaBb\n", "expectedOutput": "4\n", "isHidden": true },
+    { "input": "1231234\n", "expectedOutput": "4\n", "isHidden": true },
+    { "input": "a b a\n", "expectedOutput": "3\n", "isHidden": true },
+    { "input": "!@#!@#\n", "expectedOutput": "3\n", "isHidden": true }
+  ]
+}

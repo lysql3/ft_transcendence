@@ -1,0 +1,21 @@
+{
+  "title": "Longest Common Prefix",
+  "slug": "longest-common-prefix",
+  "difficulty": "easy",
+  "tags": ["string"],
+  "description": "## Input\n\nThe first line contains an integer `n` (1 to 200), the number of strings.\n\nThe next `n` lines each contain one string of 0 to 200 lowercase English letters. A string may be empty, in which case its line is empty.\n\n## Output\n\nPrint the longest common prefix shared by all `n` strings. If there is no common prefix, print an empty line.\n\n## Examples\n\n**Example 1**\n\nInput:\n```\n3\nflower\nflow\nflight\n```\n\nOutput: `fl`\n\n**Example 2**\n\nInput:\n```\n3\ndog\nracecar\ncar\n```\n\nOutput: an empty line\n\nThere is no common prefix among the input strings.",
+  "testCases": [
+    { "input": "3\nflower\nflow\nflight\n", "expectedOutput": "fl\n", "isHidden": false },
+    { "input": "3\ndog\nracecar\ncar\n", "expectedOutput": "\n", "isHidden": false },
+    { "input": "1\nalone\n", "expectedOutput": "alone\n", "isHidden": true },
+    { "input": "1\n\n", "expectedOutput": "\n", "isHidden": true },
+    { "input": "2\n\nabc\n", "expectedOutput": "\n", "isHidden": true },
+    { "input": "2\nabc\n\n", "expectedOutput": "\n", "isHidden": true },
+    { "input": "2\nabc\nabc\n", "expectedOutput": "abc\n", "isHidden": true },
+    { "input": "2\nab\nabc\n", "expectedOutput": "ab\n", "isHidden": true },
+    { "input": "3\nabc\nab\nabcd\n", "expectedOutput": "ab\n", "isHidden": true },
+    { "input": "3\nabcd\nabce\nabcf\n", "expectedOutput": "abc\n", "isHidden": true },
+    { "input": "3\nprefix\nprefixes\nprefixing\n", "expectedOutput": "prefix\n", "isHidden": true },
+    { "input": "4\na\nb\nc\nd\n", "expectedOutput": "\n", "isHidden": true }
+  ]
+}

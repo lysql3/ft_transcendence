@@ -1,0 +1,23 @@
+{
+  "title": "Roman to Integer",
+  "slug": "roman-to-integer",
+  "difficulty": "easy",
+  "tags": ["hash-table", "math", "string"],
+  "description": "## Input\n\nA single line containing a valid Roman numeral `s` (1 to 15 characters, only `I`, `V`, `X`, `L`, `C`, `D`, `M`). The value is guaranteed to be between 1 and 3999.\n\n## Output\n\nPrint the integer value of the numeral.\n\n## Rules\n\nSymbol values: `I`=1, `V`=5, `X`=10, `L`=50, `C`=100, `D`=500, `M`=1000.\n\nNumerals are usually written largest to smallest from left to right. There are six cases where a smaller symbol before a larger one means subtraction:\n\n- `I` before `V` or `X` makes 4 and 9\n- `X` before `L` or `C` makes 40 and 90\n- `C` before `D` or `M` makes 400 and 900\n\n## Examples\n\n**Example 1**\n\nInput: `III`\n\nOutput: `3`\n\n**Example 2**\n\nInput: `LVIII`\n\nOutput: `58`\n\nL = 50, V = 5, III = 3.\n\n**Example 3**\n\nInput: `MCMXCIV`\n\nOutput: `1994`\n\nM = 1000, CM = 900, XC = 90, IV = 4.",
+  "testCases": [
+    { "input": "III\n", "expectedOutput": "3\n", "isHidden": false },
+    { "input": "LVIII\n", "expectedOutput": "58\n", "isHidden": false },
+    { "input": "MCMXCIV\n", "expectedOutput": "1994\n", "isHidden": false },
+    { "input": "I\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "IV\n", "expectedOutput": "4\n", "isHidden": true },
+    { "input": "IX\n", "expectedOutput": "9\n", "isHidden": true },
+    { "input": "XL\n", "expectedOutput": "40\n", "isHidden": true },
+    { "input": "XC\n", "expectedOutput": "90\n", "isHidden": true },
+    { "input": "CD\n", "expectedOutput": "400\n", "isHidden": true },
+    { "input": "CM\n", "expectedOutput": "900\n", "isHidden": true },
+    { "input": "XIV\n", "expectedOutput": "14\n", "isHidden": true },
+    { "input": "CDXLIV\n", "expectedOutput": "444\n", "isHidden": true },
+    { "input": "MMMDCCCLXXXVIII\n", "expectedOutput": "3888\n", "isHidden": true },
+    { "input": "MMMCMXCIX\n", "expectedOutput": "3999\n", "isHidden": true }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Climbing Stairs",
+  "slug": "climbing-stairs",
+  "difficulty": "easy",
+  "tags": ["math", "dynamic-programming", "memoization"],
+  "description": "## Input\n\nA single integer `n` (1 to 45), the number of steps to reach the top.\n\n## Output\n\nEach time you can climb either 1 or 2 steps. Print the number of distinct ways to climb to the top.\n\nThe answer always fits in a 32-bit signed integer.\n\n## Examples\n\n**Example 1**\n\nInput: `2`\n\nOutput: `2`\n\n1 step + 1 step, or 2 steps.\n\n**Example 2**\n\nInput: `3`\n\nOutput: `3`\n\n1+1+1, 1+2, or 2+1.",
+  "testCases": [
+    { "input": "2\n", "expectedOutput": "2\n", "isHidden": false },
+    { "input": "3\n", "expectedOutput": "3\n", "isHidden": false },
+    { "input": "1\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "4\n", "expectedOutput": "5\n", "isHidden": true },
+    { "input": "5\n", "expectedOutput": "8\n", "isHidden": true },
+    { "input": "10\n", "expectedOutput": "89\n", "isHidden": true },
+    { "input": "20\n", "expectedOutput": "10946\n", "isHidden": true },
+    { "input": "30\n", "expectedOutput": "1346269\n", "isHidden": true },
+    { "input": "44\n", "expectedOutput": "1134903170\n", "isHidden": true },
+    { "input": "45\n", "expectedOutput": "1836311903\n", "isHidden": true }
+  ]
+}

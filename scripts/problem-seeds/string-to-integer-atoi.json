@@ -1,0 +1,66 @@
+{
+  "title": "String to Integer atoi",
+  "slug": "string-to-integer-atoi",
+  "difficulty": "medium",
+  "tags": ["string"],
+  "description": "## Input\n\nA single line containing a string `s` of 0 to 200 characters, made of English letters, digits, spaces, `+`, `-` and `.`. The line may be empty and may start with spaces, so read the whole line.\n\n## Output\n\nConvert `s` to a 32-bit signed integer and print it, using this algorithm:\n\n1. **Whitespace:** ignore any leading spaces.\n2. **Sign:** if the next character is `-` or `+`, read it to determine the sign. If neither is present, the result is positive.\n3. **Conversion:** read digits, skipping leading zeros, until a non-digit character or the end of the string. If no digits were read, the result is `0`.\n4. **Clamping:** if the value is below -2147483648, print -2147483648. If it is above 2147483647, print 2147483647.\n\nYou must not use any built-in function that converts a string to a number (`atoi`, `stoi`, `strtol`, `parseInt`, `int()`, `Number()` and similar). Do the conversion manually.\n\n## Examples\n\n**Example 1**\n\nInput: `42`\n\nOutput: `42`\n\n**Example 2**\n\nInput: `   -042`\n\nOutput: `-42`\n\nLeading spaces are skipped, `-` makes it negative, leading zeros are ignored.\n\n**Example 3**\n\nInput: `1337c0d3`\n\nOutput: `1337`\n\nReading stops at `c`.\n\n**Example 4**\n\nInput: `0-1`\n\nOutput: `0`\n\nReading stops at `-`, which comes after the digit `0`.\n\n**Example 5**\n\nInput: `words and 987`\n\nOutput: `0`\n\nReading stops at `w`, so no digits were read.",
+  "testCases": [
+    { "input": "42\n", "expectedOutput": "42\n", "isHidden": false },
+    { "input": "   -042\n", "expectedOutput": "-42\n", "isHidden": false },
+    { "input": "1337c0d3\n", "expectedOutput": "1337\n", "isHidden": false },
+    { "input": "0-1\n", "expectedOutput": "0\n", "isHidden": false },
+    { "input": "words and 987\n", "expectedOutput": "0\n", "isHidden": false },
+    { "input": "\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "   \n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "+\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "-\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "+1\n", "expectedOutput": "1\n", "isHidden": true },
+    { "input": "-0\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "+-12\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "-+12\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": ".1\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "3.14159\n", "expectedOutput": "3\n", "isHidden": true },
+    { "input": "   +0 123\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "  -0012a42\n", "expectedOutput": "-12\n", "isHidden": true },
+    {
+      "input": "4193 with words\n",
+      "expectedOutput": "4193\n",
+      "isHidden": true
+    },
+    {
+      "input": "00000000000000000000042\n",
+      "expectedOutput": "42\n",
+      "isHidden": true
+    },
+    {
+      "input": "2147483647\n",
+      "expectedOutput": "2147483647\n",
+      "isHidden": true
+    },
+    {
+      "input": "2147483648\n",
+      "expectedOutput": "2147483647\n",
+      "isHidden": true
+    },
+    {
+      "input": "91283472332\n",
+      "expectedOutput": "2147483647\n",
+      "isHidden": true
+    },
+    {
+      "input": "-2147483648\n",
+      "expectedOutput": "-2147483648\n",
+      "isHidden": true
+    },
+    {
+      "input": "-2147483649\n",
+      "expectedOutput": "-2147483648\n",
+      "isHidden": true
+    },
+    {
+      "input": "-91283472332\n",
+      "expectedOutput": "-2147483648\n",
+      "isHidden": true
+    }
+  ]
+}

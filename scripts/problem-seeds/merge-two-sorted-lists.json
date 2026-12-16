@@ -1,0 +1,20 @@
+{
+  "title": "Merge Two Sorted Lists",
+  "slug": "merge-two-sorted-lists",
+  "difficulty": "easy",
+  "tags": ["linked-list", "recursion"],
+  "description": "## Input\n\nTwo sorted lists, each given as a length line followed by a values line:\n\n- Line 1: integer `n`, the length of the first list (0 to 50)\n- Line 2: `n` space-separated integers in non-decreasing order (an empty line if `n` is 0)\n- Line 3: integer `m`, the length of the second list (0 to 50)\n- Line 4: `m` space-separated integers in non-decreasing order (an empty line if `m` is 0)\n\nEvery value is between -100 and 100.\n\n## Output\n\nMerge both lists into one list sorted in non-decreasing order. Print its values separated by single spaces. If the merged list is empty, print an empty line.\n\n## Examples\n\n**Example 1**\n\nInput:\n```\n3\n1 2 4\n3\n1 3 4\n```\n\nOutput: `1 1 2 3 4 4`\n\n**Example 2**\n\nInput:\n```\n0\n\n0\n\n```\n\nOutput: an empty line\n\n**Example 3**\n\nInput:\n```\n0\n\n1\n0\n```\n\nOutput: `0`",
+  "testCases": [
+    { "input": "3\n1 2 4\n3\n1 3 4\n", "expectedOutput": "1 1 2 3 4 4\n", "isHidden": false },
+    { "input": "0\n\n0\n\n", "expectedOutput": "\n", "isHidden": false },
+    { "input": "0\n\n1\n0\n", "expectedOutput": "0\n", "isHidden": false },
+    { "input": "1\n0\n0\n\n", "expectedOutput": "0\n", "isHidden": true },
+    { "input": "3\n1 2 3\n3\n4 5 6\n", "expectedOutput": "1 2 3 4 5 6\n", "isHidden": true },
+    { "input": "3\n4 5 6\n3\n1 2 3\n", "expectedOutput": "1 2 3 4 5 6\n", "isHidden": true },
+    { "input": "2\n1 3\n2\n2 4\n", "expectedOutput": "1 2 3 4\n", "isHidden": true },
+    { "input": "3\n1 1 1\n2\n1 1\n", "expectedOutput": "1 1 1 1 1\n", "isHidden": true },
+    { "input": "2\n-100 -100\n2\n100 100\n", "expectedOutput": "-100 -100 100 100\n", "isHidden": true },
+    { "input": "1\n5\n4\n1 2 8 9\n", "expectedOutput": "1 2 5 8 9\n", "isHidden": true },
+    { "input": "4\n-5 -3 0 7\n3\n-4 0 10\n", "expectedOutput": "-5 -4 -3 0 0 7 10\n", "isHidden": true }
+  ]
+}

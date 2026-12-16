@@ -1,0 +1,122 @@
+.page-pattern {
+  --pattern-ink: color-mix(in srgb, var(--accent) 16%, transparent);
+  --pattern-ink-soft: color-mix(in srgb, var(--accent) 8%, transparent);
+  --motif-ink: color-mix(in srgb, var(--accent) 30%, transparent);
+  overflow: hidden;
+  mask-image: linear-gradient(#000, #000 65%, transparent);
+}
+
+/* Arena grid */
+.page-pattern[data-pattern="dashboard"] {
+  background-image:
+    linear-gradient(var(--pattern-ink) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pattern-ink) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+}
+
+/* Code editor guides */
+.page-pattern[data-pattern="challenges"] {
+  background-image:
+    linear-gradient(90deg, var(--pattern-ink) 1px, transparent 1px),
+    linear-gradient(var(--pattern-ink-soft) 1px, transparent 1px);
+  background-size: 112px 100%, 100% 24px;
+  background-position: center top;
+}
+
+/* Alternating rows in the standings */
+.page-pattern[data-pattern="leaderboard"] {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--pattern-ink) 0 1px,
+    var(--pattern-ink-soft) 1px 32px,
+    transparent 32px 64px
+  );
+}
+
+/* Diamond lattice */
+.page-pattern[data-pattern="profile"] {
+  background-image:
+    repeating-linear-gradient(45deg, var(--pattern-ink) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(-45deg, var(--pattern-ink) 0 1px, transparent 1px 34px);
+}
+
+/* Control panel perforations */
+.page-pattern[data-pattern="settings"] {
+  background-image: radial-gradient(circle, var(--pattern-ink) 1.2px, transparent 1.6px);
+  background-size: 20px 20px;
+  background-position: center top;
+}
+
+/* A soft accent behind the icon clusters keeps the center readable. */
+.page-pattern::before {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 93% 22%, var(--pattern-ink) 0, transparent 38%),
+    radial-gradient(ellipse at 7% 62%, var(--pattern-ink-soft) 0, transparent 35%);
+  content: "";
+}
+
+.page-pattern-motif {
+  --size: clamp(6rem, 16vw, 14rem);
+  position: absolute;
+  top: 19%;
+  right: max(-2rem, calc((100% - 100rem) / 2));
+  display: grid;
+  width: var(--size);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px dashed var(--pattern-ink);
+  border-radius: 50%;
+  color: var(--motif-ink);
+  rotate: 12deg;
+}
+
+.page-pattern-motif::before {
+  position: absolute;
+  inset: 12%;
+  border: 1px solid var(--pattern-ink);
+  border-radius: inherit;
+  content: "";
+}
+
+.page-pattern-motif svg {
+  width: 46%;
+  height: 46%;
+  filter: drop-shadow(0 0 0.8rem var(--pattern-ink));
+}
+
+.page-pattern-motif:nth-child(2) {
+  --size: clamp(4rem, 9vw, 8rem);
+  top: 53%;
+  right: auto;
+  left: max(-1rem, calc((100% - 98rem) / 2));
+  rotate: -14deg;
+}
+
+.page-pattern-motif:nth-child(3) {
+  --size: clamp(3rem, 6vw, 5.5rem);
+  top: 65%;
+  right: max(4%, calc((100% - 88rem) / 2));
+  rotate: -10deg;
+}
+
+.page-pattern[data-pattern="challenges"] .page-pattern-motif,
+.page-pattern[data-pattern="settings"] .page-pattern-motif {
+  border-radius: var(--radius);
+}
+
+.page-pattern[data-pattern="leaderboard"] .page-pattern-motif:first-of-type {
+  rotate: 0deg;
+}
+
+@media (width < 48rem) {
+  .page-pattern {
+    --motif-ink: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+
+  .page-pattern-motif:nth-child(3) {
+    display: none;
+  }
+}
